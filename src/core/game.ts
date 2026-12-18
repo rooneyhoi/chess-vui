@@ -1,6 +1,29 @@
 import { Chess, type Move } from 'chess.js';
 import type { Color, EndReason, GameStatus, PlayedMove, PromotionPiece, Square } from './types';
 
+/**
+ * Converts a line of UCI moves played from `fen` into SAN, e.g. ["e2e4","e7e5"] -> ["e4","e5"].
+ * Stops at the first move that is not legal, so a bad engine line never throws.
+ */
+export function uciLineToSan(fen: string, uciMoves: string[], max = Infinity): string[] {
+  const chess = new Chess(fen);
+  const san: string[] = [];
+  for (const uci of uciMoves.slice(0, max)) {
+    try {
+      san.push(
+        chess.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          promotion: uci.slice(4, 5) || undefined,
+        }).san,
+      );
+    } catch {
+      break;
+    }
+  }
+  return san;
+}
+
 function colorOf(c: 'w' | 'b'): Color {
   return c === 'w' ? 'white' : 'black';
 }

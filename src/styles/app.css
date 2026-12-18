@@ -120,6 +120,51 @@ button:focus-visible {
   color: var(--muted);
 }
 
+.note-card {
+  min-height: 3.2em;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-left: 4px solid #4a4743;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.04);
+}
+
+.note-card p {
+  margin: 2px 0;
+}
+
+.note-card:empty {
+  display: none;
+}
+
+.note-pending {
+  color: var(--muted);
+}
+
+.grade-good {
+  --grade: #7fa650;
+}
+.grade-inaccuracy {
+  --grade: #e6c34a;
+}
+.grade-mistake {
+  --grade: #e8913a;
+}
+.grade-blunder {
+  --grade: #d9534f;
+}
+
+.note-card[class*='grade-'] {
+  border-left-color: var(--grade);
+}
+
+.mark {
+  margin-left: 2px;
+  font-size: 0.8em;
+  font-weight: 700;
+  color: var(--grade);
+}
+
 .move-list {
   margin: 0;
   padding-left: 2em;

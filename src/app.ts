@@ -1,9 +1,19 @@
+import type { MoveAnalysis } from './analysis/types';
 import { ChessGame } from './core/game';
-import type { Color, EndReason, GameStatus, PromotionPiece, Square } from './core/types';
+import type {
+  Color,
+  EndReason,
+  GameStatus,
+  PlayedMove,
+  PromotionPiece,
+  Square,
+} from './core/types';
+import { Analyzer, CancelledError } from './engine/analyzer';
 import { DEFAULT_LEVEL_ID, ENGINE_LEVELS } from './engine/levels';
 import { Opponent } from './engine/opponent';
 import { createWorkerTransport } from './engine/transport';
 import { BoardView } from './ui/board';
+import { renderMoveList, renderNoteCard } from './ui/notes';
 
 // Vietnamese only for now; milestone M6 moves every string into the i18n files.
 const LEVEL_NAMES: Record<number, string> = {
@@ -55,6 +65,7 @@ export function mountApp(root: HTMLElement): void {
         </div>
       </section>
       <aside class="side-panel" id="notes" aria-label="Nhận xét">
+        <div class="note-card" id="note-card" role="status" aria-live="polite"></div>
         <h2>Các nước đã đi</h2>
         <ol class="move-list" id="move-list"></ol>
       </aside>
@@ -68,6 +79,7 @@ export function mountApp(root: HTMLElement): void {
   const boardEl = q('#board');
   const statusEl = q('#status');
   const moveListEl = q('#move-list');
+  const noteCardEl = q('#note-card');
   const levelEl = q<HTMLSelectElement>('#level');
   const colorEl = q<HTMLSelectElement>('#color');
 
@@ -108,13 +120,66 @@ export function mountApp(root: HTMLElement): void {
     return opponentLoading;
   }
 
+  // A second engine, at full strength, grades the user's moves. Separate from the opponent.
+  let analyzer: Analyzer | null = null;
+  let analyzerLoading: Promise<Analyzer> | null = null;
+  const analyses = new Map<number, MoveAnalysis>();
+  const failedPlies = new Set<number>();
+
+  function loadAnalyzer(): Promise<Analyzer> {
+    if (analyzer) return Promise.resolve(analyzer);
+    if (!analyzerLoading) {
+      analyzerLoading = Analyzer.create(createWorkerTransport()).then(
+        (created) => {
+          analyzer = created;
+          return created;
+        },
+        (error: unknown) => {
+          analyzerLoading = null;
+          throw error;
+        },
+      );
+    }
+    return analyzerLoading;
+  }
+
+  /** Grades a move of the user's in the background; the result is ignored if the game moved on. */
+  function analyzeUserMove(move: PlayedMove): void {
+    const token = generation;
+    void loadAnalyzer()
+      .then((a) => a.analyzeMove(move))
+      .then((result) => {
+        if (token !== generation) return;
+        analyses.set(result.ply, result);
+        renderMoves();
+        renderNotes();
+      })
+      .catch((error: unknown) => {
+        if (error instanceof CancelledError || token !== generation) return;
+        failedPlies.add(move.ply);
+        renderNotes();
+      });
+  }
+
+  /** While the user thinks, analyse the position they face so their move is graded quickly. */
+  function prefetchPosition(): void {
+    if (game.status().over || game.turn() !== playerColor) return;
+    const fen = game.fen();
+    void loadAnalyzer()
+      .then((a) => a.prefetch(fen))
+      .catch(() => undefined);
+  }
+
   const board = new BoardView(boardEl, {
     onMove: (from: Square, to: Square, promotion?: PromotionPiece) => {
-      if (thinking || game.turn() !== playerColor || !game.play(from, to, promotion)) {
+      const played =
+        thinking || game.turn() !== playerColor ? null : game.play(from, to, promotion);
+      if (!played) {
         refresh(); // not allowed right now: snap the piece back
         return;
       }
       refresh();
+      analyzeUserMove(played);
       void engineTurn();
     },
   });
@@ -127,6 +192,7 @@ export function mountApp(root: HTMLElement): void {
     board.sync(game, { movableColor: playerToMove() ? playerColor : null });
     renderStatus();
     renderMoves();
+    renderNotes();
   }
 
   function renderStatus(): void {
@@ -155,15 +221,18 @@ export function mountApp(root: HTMLElement): void {
   }
 
   function renderMoves(): void {
-    const moves = game.history();
-    moveListEl.replaceChildren(
-      ...Array.from({ length: Math.ceil(moves.length / 2) }, (_, i) => {
-        const li = document.createElement('li');
-        li.value = i + 1;
-        li.textContent = [moves[i * 2]?.san, moves[i * 2 + 1]?.san].filter(Boolean).join(' ');
-        return li;
-      }),
-    );
+    renderMoveList(moveListEl, game.history(), analyses, playerColor);
+  }
+
+  /** The note card always describes the user's latest move. */
+  function renderNotes(): void {
+    const last = game
+      .history()
+      .reverse()
+      .find((m) => m.color === playerColor);
+    const analysis = last ? (analyses.get(last.ply) ?? null) : null;
+    const state = !last || analysis ? 'none' : failedPlies.has(last.ply) ? 'failed' : 'pending';
+    renderNoteCard(noteCardEl, analysis, state);
   }
 
   /** Makes the engine reply if it is its turn. Safe to call at any time. */
@@ -186,12 +255,14 @@ export function mountApp(root: HTMLElement): void {
     }
     thinking = false;
     refresh();
+    prefetchPosition();
   }
 
   function resetEngineWork(): void {
     generation++;
     thinking = false;
     opponent?.cancel();
+    analyzer?.reset();
   }
 
   function startNewGame(): void {
@@ -200,10 +271,13 @@ export function mountApp(root: HTMLElement): void {
     const choice = colorEl.value as ColorChoice;
     playerColor = choice === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : choice;
     game = new ChessGame();
+    analyses.clear();
+    failedPlies.clear();
     board.setOrientation(playerColor);
     refresh();
     void opponent?.newGame().catch(() => undefined);
     void engineTurn();
+    prefetchPosition();
   }
 
   function undo(): void {
@@ -213,8 +287,15 @@ export function mountApp(root: HTMLElement): void {
     do {
       game.undo();
     } while (game.ply() > 0 && game.turn() !== playerColor);
+    for (const ply of [...analyses.keys(), ...failedPlies]) {
+      if (ply > game.ply()) {
+        analyses.delete(ply);
+        failedPlies.delete(ply);
+      }
+    }
     refresh();
     void engineTurn();
+    prefetchPosition();
   }
 
   q<HTMLFormElement>('#setup').addEventListener('submit', (event) => {
@@ -225,5 +306,7 @@ export function mountApp(root: HTMLElement): void {
   q('#flip').addEventListener('click', () => board.flip());
 
   refresh();
-  void loadOpponent().catch(() => undefined); // preload; errors surface when the engine is needed
+  // Preload both engines; errors surface when an engine is actually needed.
+  void loadOpponent().catch(() => undefined);
+  prefetchPosition();
 }

@@ -1,0 +1,159 @@
+import { gradeMove } from '../analysis/grade';
+import type { MoveAnalysis } from '../analysis/types';
+import { ChessGame, uciLineToSan } from '../core/game';
+import type { PlayedMove } from '../core/types';
+import { UciEngine, type EngineTransport, type Score, type SearchLimits } from './uci';
+
+/**
+ * [Inference] Same budget for the "before" and "after" searches, so the two scores are comparable.
+ * Whichever limit is hit first ends the search: depth on a fast desktop, time on a slow phone.
+ */
+export const ANALYSIS_LIMITS: SearchLimits = { depth: 14, movetime: 1500 };
+
+export interface PositionEval {
+  bestMove: string | null;
+  /** From the point of view of the side to move. */
+  score: Score;
+  /** Best line, best move first, in UCI. */
+  pv: string[];
+  depth: number;
+}
+
+/** The request was superseded (new game, undo) before it finished. Not an error to report. */
+export class CancelledError extends Error {
+  constructor() {
+    super('Analysis cancelled');
+    this.name = 'CancelledError';
+  }
+}
+
+/** Two positions that differ only in move counters are the same position for evaluation. */
+function positionKey(fen: string): string {
+  return fen.split(' ').slice(0, 4).join(' ');
+}
+
+/**
+ * Grades moves with a full-strength engine, in its own session separate from the opponent.
+ * Results are cached by position, so a position analysed while the user was thinking is free when
+ * their move arrives.
+ */
+export class Analyzer {
+  private readonly cache = new Map<string, PositionEval>();
+  private readonly inflight = new Map<string, Promise<PositionEval>>();
+  private chain: Promise<unknown> = Promise.resolve();
+  private epoch = 0;
+  /** Number of engine searches actually run (cache hits do not count). */
+  searchCount = 0;
+
+  private constructor(
+    private readonly engine: UciEngine,
+    private readonly limits: SearchLimits,
+  ) {}
+
+  static async create(
+    transport: EngineTransport,
+    limits: SearchLimits = ANALYSIS_LIMITS,
+  ): Promise<Analyzer> {
+    const engine = await UciEngine.start(transport);
+    await engine.setOptions({ 'Skill Level': 20, UCI_LimitStrength: false });
+    return new Analyzer(engine, limits);
+  }
+
+  evaluate(fen: string): Promise<PositionEval> {
+    const key = positionKey(fen);
+    const cached = this.cache.get(key);
+    if (cached) return Promise.resolve(cached);
+    const running = this.inflight.get(key);
+    if (running) return running;
+
+    const epoch = this.epoch;
+    const job = this.exclusive(async () => {
+      if (epoch !== this.epoch) throw new CancelledError();
+      const result = await this.search(fen);
+      // A search stopped by reset() returns early with a shallow result: never keep it.
+      if (epoch !== this.epoch) throw new CancelledError();
+      this.cache.set(key, result);
+      return result;
+    });
+    this.inflight.set(key, job);
+    const done = () => {
+      if (this.inflight.get(key) === job) this.inflight.delete(key);
+    };
+    job.then(done, done);
+    return job;
+  }
+
+  /** Starts analysing a position in the background; errors and cancellation are ignored. */
+  prefetch(fen: string): void {
+    this.evaluate(fen).catch(() => undefined);
+  }
+
+  async analyzeMove(move: PlayedMove): Promise<MoveAnalysis> {
+    const before = await this.evaluate(move.fenBefore);
+    const played = `${move.from}${move.to}${move.promotion ?? ''}`;
+    const playedBest = before.bestMove === played;
+    // Playing the engine's choice loses nothing by definition, so skip the second search.
+    const after = playedBest ? null : await this.evaluate(move.fenAfter);
+
+    const result = gradeMove({
+      before: before.score,
+      afterFromOpponent: after?.score ?? before.score,
+      playedBest,
+    });
+    const bestLine = uciLineToSan(move.fenBefore, before.pv, 6);
+    return {
+      ply: move.ply,
+      color: move.color,
+      played,
+      san: move.san,
+      bestMove: before.bestMove,
+      bestSan: bestLine[0] ?? null,
+      bestLine,
+      fenBefore: move.fenBefore,
+      grade: result.grade,
+      evalBefore: result.evalBefore,
+      evalAfter: result.evalAfter,
+      delta: result.delta,
+      allowedMate: result.allowedMate,
+      missedMate: result.missedMate,
+      playedBest,
+    };
+  }
+
+  /**
+   * Drops everything queued and stops the running search. Cached results stay: they are still
+   * valid for the same position in a later game.
+   */
+  reset(): void {
+    this.epoch++;
+    this.inflight.clear();
+    this.engine.stop();
+  }
+
+  terminate(): void {
+    this.epoch++;
+    this.engine.terminate();
+  }
+
+  private async search(fen: string): Promise<PositionEval> {
+    const game = new ChessGame(fen);
+    const status = game.status();
+    // Positions that are already over cannot be searched; give them their true value.
+    if (status.over) {
+      const score: Score =
+        status.reason === 'checkmate' ? { kind: 'mate', value: 0 } : { kind: 'cp', value: 0 };
+      return { bestMove: null, score, pv: [], depth: 0 };
+    }
+    this.searchCount++;
+    const result = await this.engine.search({ fen }, this.limits);
+    const top = result.info[0];
+    if (!top || !result.bestMove) throw new Error('Engine returned no evaluation');
+    return { bestMove: result.bestMove, score: top.score, pv: top.pv, depth: top.depth };
+  }
+
+  private exclusive<T>(job: () => Promise<T>): Promise<T> {
+    const result = this.chain.then(job, job);
+    this.chain = result.catch(() => undefined);
+    return result;
+  }
+}
