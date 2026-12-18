@@ -1,0 +1,23 @@
+{
+  "reason": "allowed_mate",
+  "cases": [
+    {
+      "name": "scholar's mate: Nf6?? allows Qxf7#",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+      "move": "g8f6",
+      "expect": { "id": "allowed_mate", "threat": "Qxf7#", "mateIn": 1 }
+    },
+    {
+      "name": "same position, g6 stops the mate",
+      "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+      "move": "g7g6",
+      "expect": null
+    },
+    {
+      "name": "fool's mate: g4?? allows Qh4# (king on back rank but not a back-rank mate)",
+      "fen": "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2",
+      "move": "g2g4",
+      "expect": { "id": "allowed_mate", "threat": "Qh4#", "mateIn": 1 }
+    }
+  ]
+}

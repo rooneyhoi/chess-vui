@@ -1,3 +1,4 @@
+import { detectReason } from '../analysis/explain';
 import { gradeMove } from '../analysis/grade';
 import type { MoveAnalysis } from '../analysis/types';
 import { ChessGame, uciLineToSan } from '../core/game';
@@ -25,6 +26,11 @@ export class CancelledError extends Error {
     super('Analysis cancelled');
     this.name = 'CancelledError';
   }
+}
+
+/** Moves to a forced mate in the side-to-move's favour, or null. */
+function mateDistance(score: Score): number | null {
+  return score.kind === 'mate' && score.value > 0 ? score.value : null;
 }
 
 /** Two positions that differ only in move counters are the same position for evaluation. */
@@ -101,6 +107,22 @@ export class Analyzer {
       playedBest,
     });
     const bestLine = uciLineToSan(move.fenBefore, before.pv, 6);
+    const reason =
+      result.grade === 'good' || !after
+        ? null
+        : detectReason({
+            mover: move.color,
+            move,
+            fenBefore: move.fenBefore,
+            fenAfter: move.fenAfter,
+            bestMove: before.bestMove,
+            beforeMateIn: mateDistance(before.score),
+            // `after` is scored for the opponent, so a positive mate is the opponent mating us.
+            afterMateIn: mateDistance(after.score),
+            replyPv: after.pv,
+            allowedMate: result.allowedMate,
+            missedMate: result.missedMate,
+          });
     return {
       ply: move.ply,
       color: move.color,
@@ -117,7 +139,13 @@ export class Analyzer {
       allowedMate: result.allowedMate,
       missedMate: result.missedMate,
       playedBest,
+      reason,
     };
+  }
+
+  /** Clears the engine's memory (hash tables) so that results do not depend on earlier games. */
+  newGame(): Promise<void> {
+    return this.exclusive(() => this.engine.newGame());
   }
 
   /**

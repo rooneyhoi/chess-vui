@@ -1,0 +1,33 @@
+{
+  "reason": "discovered_attack",
+  "cases": [
+    {
+      "name": "the knight on e5 uncovers Re1 against the king and attacks the queen: Nc6+",
+      "fen": "3qk3/5ppp/8/4N3/8/8/5PPP/4R1K1 b - - 0 1",
+      "move": "h7h6",
+      "expect": {
+        "id": "discovered_attack",
+        "piece": "K",
+        "square": "e8",
+        "by": { "piece": "R", "square": "e1" }
+      }
+    },
+    {
+      "name": "Qe7? walks into the same battery: Nf3 uncovers Re1 against the queen",
+      "fen": "3qk3/5ppp/8/4N3/8/8/5PPP/4R1K1 b - - 0 1",
+      "move": "d8e7",
+      "expect": {
+        "id": "discovered_attack",
+        "piece": "Q",
+        "square": "e7",
+        "by": { "piece": "R", "square": "e1" }
+      }
+    },
+    {
+      "name": "Qa5 attacks Re1 first, so there is nothing to discover",
+      "fen": "3qk3/5ppp/8/4N3/8/8/5PPP/4R1K1 b - - 0 1",
+      "move": "d8a5",
+      "expect": null
+    }
+  ]
+}

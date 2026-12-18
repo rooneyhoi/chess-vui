@@ -1,0 +1,35 @@
+{
+  "grade": {
+    "good": "Tốt",
+    "inaccuracy": "Thiếu chính xác",
+    "mistake": "Sai lầm",
+    "blunder": "Sai lầm nghiêm trọng"
+  },
+  "piece": {
+    "P": "tốt",
+    "N": "mã",
+    "B": "tượng",
+    "R": "xe",
+    "Q": "hậu",
+    "K": "vua"
+  },
+  "reason": {
+    "allowed_mate_other": "Nước này để đối thủ chiếu hết bạn trong {{count}} nước.",
+    "back_rank": "Vua của bạn ở {{square}} bị kẹt ở hàng cuối: đối thủ có thể chiếu hết bằng xe hoặc hậu.",
+    "missed_mate_other": "Bạn đã bỏ lỡ nước chiếu hết trong {{count}} nước.",
+    "hanging_piece": "{{Piece}} ở {{square}} không còn được bảo vệ.",
+    "bad_trade": "Đổi quân lỗ: {{gave}} của bạn bị ăn ở {{square}} và bạn chỉ lấy lại được {{got}}.",
+    "missed_capture": "Bạn đã bỏ lỡ cơ hội ăn {{piece}} ở {{square}}.",
+    "fork": "Đối thủ có thể đưa {{by}} đến {{bySquare}} để đánh đôi {{a}} ở {{aSquare}} và {{b}} ở {{bSquare}}.",
+    "pin": "{{Piece}} ở {{square}} bị {{by}} ở {{bySquare}} ghim vào {{back}} ở {{backSquare}}, nên không thể rời đi.",
+    "skewer": "{{By}} ở {{bySquare}} xiên {{piece}} ở {{square}}: khi {{piece}} phải tránh, {{back}} ở {{backSquare}} sẽ bị ăn.",
+    "discovered_attack": "Đối thủ có thể nhường đường cho {{by}} ở {{bySquare}} để tấn công {{piece}} ở {{square}} của bạn."
+  },
+  "note": {
+    "pending": "Đang chấm nước đi…",
+    "failed": "Không chấm được nước này.",
+    "threat": "Nguy cơ: đối thủ chơi {{move}}.",
+    "best": "Nên đi: {{move}}.",
+    "line": "Biến tốt nhất: {{line}}."
+  }
+}

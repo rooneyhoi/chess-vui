@@ -1,0 +1,29 @@
+{
+  "reason": "hanging_piece",
+  "cases": [
+    {
+      "name": "queen steps onto a square covered by a pawn and nothing defends it",
+      "fen": "4k3/8/8/4p3/8/8/8/3QK3 w - - 0 1",
+      "move": "d1d4",
+      "expect": { "id": "hanging_piece", "piece": "Q", "square": "d4", "threat": "exd4" }
+    },
+    {
+      "name": "queen to a safe square",
+      "fen": "4k3/8/8/4p3/8/8/8/3QK3 w - - 0 1",
+      "move": "d1d3",
+      "expect": null
+    },
+    {
+      "name": "knight jumps in front of a pawn that takes it for free",
+      "fen": "4k3/8/8/8/4p3/8/PPP5/K5N1 w - - 0 1",
+      "move": "g1f3",
+      "expect": { "id": "hanging_piece", "piece": "N", "square": "f3", "threat": "exf3" }
+    },
+    {
+      "name": "knight blockades the pawn instead",
+      "fen": "4k3/8/8/8/4p3/8/PPP5/K5N1 w - - 0 1",
+      "move": "g1e2",
+      "expect": null
+    }
+  ]
+}

@@ -1,13 +1,20 @@
 import type { Grade } from '../analysis/grade';
 import type { MoveAnalysis } from '../analysis/types';
 import type { Color, PlayedMove } from '../core/types';
+import { t } from '../i18n';
+import { noteSentences } from '../i18n/note';
 
-// Vietnamese only for now; milestone M6 moves these into the i18n files and M5 adds the reasons.
-const GRADE_TEXT: Record<Grade, { icon: string; label: string; mark: string }> = {
-  good: { icon: '✅', label: 'Tốt', mark: '✓' },
-  inaccuracy: { icon: '⚠️', label: 'Thiếu chính xác', mark: '?!' },
-  mistake: { icon: '❗', label: 'Sai lầm', mark: '?' },
-  blunder: { icon: '❌', label: 'Sai lầm nghiêm trọng', mark: '??' },
+const GRADE_ICON: Record<Grade, string> = {
+  good: '✅',
+  inaccuracy: '⚠️',
+  mistake: '❗',
+  blunder: '❌',
+};
+const GRADE_MARK: Record<Grade, string> = {
+  good: '✓',
+  inaccuracy: '?!',
+  mistake: '?',
+  blunder: '??',
 };
 
 /** "−3.1" / "+0.4" with a real minus sign, as in the spec's example note. */
@@ -39,29 +46,21 @@ export function renderNoteCard(
   if (!analysis) {
     container.className = 'note-card';
     const message =
-      state === 'pending'
-        ? 'Đang chấm nước đi…'
-        : state === 'failed'
-          ? 'Không chấm được nước này.'
-          : '';
+      state === 'pending' ? t('note.pending') : state === 'failed' ? t('note.failed') : '';
     container.replaceChildren(message ? el('p', 'note-pending', message) : '');
     return;
   }
-  const text = GRADE_TEXT[analysis.grade];
   container.className = `note-card grade-${analysis.grade}`;
 
   const head = el('p', 'note-head');
   head.append(
-    el('strong', undefined, `${text.icon} ${text.label}`),
+    el('strong', undefined, `${GRADE_ICON[analysis.grade]} ${t(`grade.${analysis.grade}`)}`),
     el('span', 'note-delta', ` (${formatDelta(analysis.delta)})`),
   );
-  const lines: HTMLElement[] = [head];
-  if (analysis.allowedMate) lines.push(el('p', undefined, 'Đối thủ có thể chiếu hết bạn.'));
-  if (analysis.missedMate) lines.push(el('p', undefined, 'Bạn đã bỏ lỡ nước chiếu hết.'));
-  if (!analysis.playedBest && analysis.bestSan) {
-    lines.push(el('p', undefined, `Nên đi: ${analysis.bestSan}`));
-  }
-  container.replaceChildren(...lines);
+  container.replaceChildren(
+    head,
+    ...noteSentences(analysis).map((line) => el('p', undefined, line)),
+  );
 }
 
 /** Move pairs ("12. e4 e5"), with a grade mark after each of the user's moves. */
@@ -76,8 +75,8 @@ export function renderMoveList(
     const nodes: (HTMLElement | string)[] = [el('span', 'san', move.san)];
     const analysis = move.color === playerColor ? analyses.get(move.ply) : undefined;
     if (analysis) {
-      const mark = el('span', `mark grade-${analysis.grade}`, GRADE_TEXT[analysis.grade].mark);
-      mark.title = `${GRADE_TEXT[analysis.grade].label} (${formatDelta(analysis.delta)})`;
+      const mark = el('span', `mark grade-${analysis.grade}`, GRADE_MARK[analysis.grade]);
+      mark.title = `${t(`grade.${analysis.grade}`)} (${formatDelta(analysis.delta)})`;
       nodes.push(mark);
     }
     return nodes;

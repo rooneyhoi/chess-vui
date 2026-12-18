@@ -1,0 +1,17 @@
+{
+  "reason": "back_rank",
+  "cases": [
+    {
+      "name": "the only rook guarding the back rank leaves: Re1#",
+      "fen": "4r1k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+      "move": "a1a3",
+      "expect": { "id": "back_rank", "square": "g1", "threat": "Re1#", "mateIn": 1 }
+    },
+    {
+      "name": "making luft with h3 is fine",
+      "fen": "4r1k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+      "move": "h2h3",
+      "expect": null
+    }
+  ]
+}

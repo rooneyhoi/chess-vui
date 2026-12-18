@@ -1,0 +1,17 @@
+{
+  "reason": "missed_mate",
+  "cases": [
+    {
+      "name": "Ra2 instead of the back-rank mate Ra8#",
+      "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+      "move": "a1a2",
+      "expect": { "id": "missed_mate", "mateIn": 1 }
+    },
+    {
+      "name": "Ra8# itself",
+      "fen": "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1",
+      "move": "a1a8",
+      "expect": null
+    }
+  ]
+}

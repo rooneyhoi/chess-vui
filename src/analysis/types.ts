@@ -1,5 +1,6 @@
 import type { Color } from '../core/types';
 import type { Grade } from './grade';
+import type { Reason } from './reasons';
 
 /**
  * Everything the engine said about one move. Language-neutral data only: text shown to the user is
@@ -25,4 +26,6 @@ export interface MoveAnalysis {
   allowedMate: boolean;
   missedMate: boolean;
   playedBest: boolean;
+  /** Why the move was bad, when a detector is sure. null for good moves and unexplained errors. */
+  reason: Reason | null;
 }

@@ -1,0 +1,17 @@
+{
+  "reason": "missed_capture",
+  "cases": [
+    {
+      "name": "the black knight on d5 is free (Nxd5) but the king steps aside instead",
+      "fen": "4k3/p7/8/3n4/8/2N5/PP6/4K3 w - - 0 1",
+      "move": "e1e2",
+      "expect": { "id": "missed_capture", "piece": "N", "square": "d5" }
+    },
+    {
+      "name": "Nxd5 itself",
+      "fen": "4k3/p7/8/3n4/8/2N5/PP6/4K3 w - - 0 1",
+      "move": "c3d5",
+      "expect": null
+    }
+  ]
+}
