@@ -141,6 +141,23 @@ describe('ChessGame', () => {
     expect(game.status()).toMatchObject({ over: true, result: '1/2-1/2', reason: 'threefold' });
   });
 
+  it('remembers its start position for the engine', () => {
+    expect(new ChessGame().startFen()).toBeUndefined();
+
+    const fen = '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1';
+    const game = new ChessGame(fen);
+    game.play('e2', 'e4');
+    expect(game.startFen()).toBe(fen);
+    expect(game.uciHistory()).toEqual(['e2e4']);
+    expect(ChessGame.fromPgn(game.pgn()).startFen()).toBe(fen);
+  });
+
+  it('writes promotions into the UCI history', () => {
+    const game = new ChessGame('8/P6k/8/8/8/8/8/K7 w - - 0 1');
+    game.play('a7', 'a8', 'n');
+    expect(game.uciHistory()).toEqual(['a7a8n']);
+  });
+
   it('undoes moves', () => {
     const game = new ChessGame();
     const start = game.fen();

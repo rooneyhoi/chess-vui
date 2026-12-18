@@ -56,6 +56,16 @@ export class ChessGame {
     return this.chess.history({ verbose: true }).map((m, i) => toPlayedMove(m, i + 1));
   }
 
+  /** FEN the game started from, or undefined for the standard initial position. */
+  startFen(): string | undefined {
+    return this.chess.header().FEN ?? undefined;
+  }
+
+  /** Moves so far in UCI notation ("e2e4", "e7e8q"), as the engine expects them. */
+  uciHistory(): string[] {
+    return this.history().map((m) => `${m.from}${m.to}${m.promotion ?? ''}`);
+  }
+
   lastMove(): PlayedMove | undefined {
     return this.history().at(-1);
   }

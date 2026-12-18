@@ -59,15 +59,22 @@ export class BoardView {
     const status = game.status();
     const movable = options.movableColor !== null && !status.over;
     const last = game.lastMove();
+    // Chessground ignores `undefined` in set(), so locking needs stop(): it clears the selection,
+    // any drag, and who may move. Done before set() so the last move still animates.
+    if (!movable) this.cg.stop();
     this.cg.set({
       fen: game.fen(),
       turnColor: game.turn(),
       check: status.check,
       lastMove: last ? [last.from as Key, last.to as Key] : undefined,
-      movable: {
-        color: movable ? (options.movableColor ?? undefined) : undefined,
-        dests: movable ? (game.legalDests() as Map<Key, Key[]>) : new Map(),
-      },
+      ...(movable && options.movableColor
+        ? {
+            movable: {
+              color: options.movableColor,
+              dests: game.legalDests() as Map<Key, Key[]>,
+            },
+          }
+        : {}),
     });
   }
 

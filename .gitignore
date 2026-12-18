@@ -8,3 +8,5 @@ coverage/
 .DS_Store
 .vite/
 dev-dist/
+# Copied from node_modules/stockfish by scripts/copy-engine.mjs
+public/stockfish/

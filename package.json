@@ -6,6 +6,9 @@
   "license": "GPL-3.0-only",
   "repository": "github:rooneyhoi/chess-vui",
   "scripts": {
+    "postinstall": "node scripts/copy-engine.mjs",
+    "predev": "node scripts/copy-engine.mjs",
+    "prebuild": "node scripts/copy-engine.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
@@ -22,6 +25,7 @@
     "stockfish": "^19.0.2"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "eslint": "^9.39.5",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.3.0",
