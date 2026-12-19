@@ -758,3 +758,69 @@ dialog.modal::backdrop {
   margin: 4px 0;
   padding-left: 1.4em;
 }
+
+/* Opening drill */
+#drill-open {
+  min-height: 44px;
+}
+
+.drill-panel {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.drill-panel[hidden] {
+  display: none;
+}
+
+.drill-heading {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.drill-panel p {
+  margin: 0;
+}
+
+.drill-right {
+  color: #7bd88f;
+}
+
+.drill-wrong {
+  color: #e8913a;
+}
+
+.drill-hint {
+  border-left: 4px solid var(--accent);
+  padding-left: 8px;
+}
+
+.side.drilling .hint-panel,
+.side.drilling .scenario,
+.side.drilling .note-card {
+  display: none;
+}
+
+.drill-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.drill-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid #4a4743;
+}
+
+.drill-name {
+  font-weight: 600;
+}

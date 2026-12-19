@@ -1,5 +1,7 @@
 import {
   DEFAULT_PROFILE,
+  newerDrill,
+  type DrillRecord,
   type GameRecord,
   type MoveRecord,
   type Profile,
@@ -12,6 +14,7 @@ export class MemoryRepository implements Repository {
   private profile: Profile = { ...DEFAULT_PROFILE };
   private games = new Map<string, GameRecord>();
   private moves = new Map<string, MoveRecord>();
+  private drills = new Map<string, DrillRecord>();
 
   private static key(gameId: string, ply: number): string {
     return `${gameId}#${ply}`;
@@ -64,11 +67,21 @@ export class MemoryRepository implements Repository {
     return Promise.resolve();
   }
 
+  getDrills(): Promise<DrillRecord[]> {
+    return Promise.resolve([...this.drills.values()].map((d) => ({ ...d })));
+  }
+
+  saveDrill(record: DrillRecord): Promise<void> {
+    this.drills.set(record.id, { ...record });
+    return Promise.resolve();
+  }
+
   async snapshot(): Promise<Snapshot> {
     return {
       profile: await this.getProfile(),
       games: await this.listGames(),
       moves: [...this.moves.values()].map((m) => structuredClone(m)),
+      drills: await this.getDrills(),
     };
   }
 
@@ -79,6 +92,10 @@ export class MemoryRepository implements Repository {
     for (const [key, move] of this.moves) if (incoming.has(move.gameId)) this.moves.delete(key);
     for (const move of snapshot.moves) {
       this.moves.set(MemoryRepository.key(move.gameId, move.ply), structuredClone(move));
+    }
+    for (const drill of snapshot.drills) {
+      const old = this.drills.get(drill.id);
+      this.drills.set(drill.id, { ...(old ? newerDrill(old, drill) : drill) });
     }
   }
 }

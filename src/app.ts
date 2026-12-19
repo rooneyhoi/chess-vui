@@ -1,3 +1,4 @@
+import { Chess } from 'chess.js';
 import { buildHint } from './analysis/hints';
 import type { MoveAnalysis } from './analysis/types';
 import { ChessGame } from './core/game';
@@ -25,14 +26,18 @@ import {
 } from './i18n';
 import { createWorkerTransport } from './engine/transport';
 import { MemoryRepository } from './storage/memory';
-import type { GameRecord, Repository } from './storage/types';
+import type { DrillRecord, GameRecord, Repository } from './storage/types';
 import { openAbout } from './ui/about';
 import { BoardView } from './ui/board';
 import { openBackupDialog, openImportDialog, reminderDue } from './ui/datadialogs';
+import { openDrillDialog, type DrillChoice } from './ui/drilldialog';
+import { drillPanelContent, type DrillPanelState, type DrillFeedback } from './ui/drillpanel';
 import { downloadFile } from './ui/modal';
 import { SummaryDialog } from './ui/summary';
 import { EvalBar } from './ui/evalbar';
 import { findOpening, loadOpenings } from './openings';
+import { DrillSession, drillId, identity, type DrillCard } from './openings/drill';
+import { isMastered, review } from './openings/leitner';
 import { openingLine } from './i18n/opening';
 import { ScenarioPanel } from './ui/scenario';
 import { HintPanel, type HintSource } from './ui/hints';
@@ -91,6 +96,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
         </label>
         <button type="submit" data-i18n="setup.newGame"></button>
       </form>
+        <button type="button" id="drill-open" data-i18n="drill.open"></button>
         <details class="menu" id="menu">
           <summary data-i18n="tools.menu"></summary>
           <div class="menu-list">
@@ -125,7 +131,8 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
           <label class="check"><input type="checkbox" id="opening-toggle" /><span data-i18n="settings.opening"></span></label>
         </div>
       </div>
-      <div class="side">
+      <div class="side" id="side">
+        <section class="drill-panel" id="drill-panel" hidden></section>
         <section class="hint-panel" id="hint-panel" data-i18n-aria="hint.title"></section>
         <details class="scenario" id="scenario"></details>
         <aside class="side-panel" id="notes" data-i18n-aria="side.notes">
@@ -158,6 +165,8 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   const backEl = q<HTMLButtonElement>('#back');
   const nextEl = q<HTMLButtonElement>('#next');
   const menuEl = q<HTMLDetailsElement>('#menu');
+  const drillEl = q('#drill-panel');
+  const sideEl = q('#side');
 
   let game = new ChessGame();
   let playerColor: Color = 'white';
@@ -172,6 +181,33 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   let summaryOfferedFor: string | null = null;
   /** Bumped whenever a pending engine reply must be thrown away (new game, undo). */
   let generation = 0;
+
+  /** An opening drill in progress. While it runs, `game` is the drill's board, nothing is saved. */
+  interface DrillRun {
+    session: DrillSession;
+    family: string;
+    side: Color;
+    cards: DrillCard[];
+    records: Map<string, DrillRecord>;
+    feedback: DrillFeedback | null;
+    hintTier: 0 | 1 | 2;
+    /** The opponent's book move is about to be played. */
+    waiting: boolean;
+  }
+  let drill: DrillRun | null = null;
+  /** The real game, put aside while a drill uses the board. */
+  let suspended: {
+    game: ChessGame;
+    gameId: string;
+    gameStarted: Date;
+    gameImported: boolean;
+    playerColor: Color;
+    levelId: number;
+    analyses: Map<number, MoveAnalysis>;
+    failedPlies: Set<number>;
+    summaryOfferedFor: string | null;
+  } | null = null;
+  const DRILL_OPPONENT_DELAY_MS = 450;
 
   // The engine loads in the background while the user is already looking at the board.
   let opponent: Opponent | null = null;
@@ -282,6 +318,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
 
   /** Saves the game (called after every change to it) and marks it as the one to resume. */
   function persist(): void {
+    if (drill) return;
     const record = gameRecord();
     queueWrite(async () => {
       await repo.saveGame(record);
@@ -308,6 +345,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
 
   /** While the user thinks, analyse the position they face so their move is graded quickly. */
   function prefetchPosition(): void {
+    if (drill) return;
     if (game.status().over || game.turn() !== playerColor) return;
     const fen = game.fen();
     void loadAnalyzer()
@@ -343,6 +381,10 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   const board = new BoardView(boardEl, {
     labels: { ranks: q('#rank-labels'), files: q('#file-labels') },
     onMove: (from: Square, to: Square, promotion?: PromotionPiece) => {
+      if (drill) {
+        drillLearnerMove(from, to, promotion);
+        return;
+      }
       const played =
         viewPly !== null || thinking || game.turn() !== playerColor
           ? null
@@ -366,6 +408,9 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   });
 
   function playerToMove(): boolean {
+    if (drill) {
+      return viewPly === null && !drill.waiting && drill.session.learnerToMove();
+    }
     return viewPly === null && !game.status().over && !thinking && game.turn() === playerColor;
   }
 
@@ -390,8 +435,8 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
     renderOpening();
     updateEvalBar();
     hints.update(shownFen(), playerToMove());
-    scenario.update(shownFen());
-    exportEl.disabled = game.ply() === 0;
+    if (!drill) scenario.update(shownFen());
+    exportEl.disabled = game.ply() === 0 || drill !== null;
     backEl.disabled = (viewPly ?? game.ply()) === 0;
     nextEl.disabled = viewPly === null;
   }
@@ -405,6 +450,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
 
   /** Opens the summary once when a game ends, after a short pause so the final board is seen. */
   function offerSummary(): void {
+    if (drill) return;
     if (!game.status().over || summaryOfferedFor === gameId) return;
     summaryOfferedFor = gameId;
     const token = generation;
@@ -415,6 +461,10 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
 
   /** Asks the analyzer for the current position (usually already cached or in progress). */
   function updateEvalBar(): void {
+    if (drill) {
+      evalBar.clear();
+      return;
+    }
     const fen = shownFen();
     const turn: Color = fen.split(' ')[1] === 'b' ? 'black' : 'white';
     const token = generation;
@@ -460,6 +510,10 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
     const status = game.status();
     if (viewPly !== null) {
       statusEl.textContent = t('status.reviewing', { ply: viewPly, total: game.ply() });
+    } else if (drill) {
+      statusEl.textContent = drill.session.finished()
+        ? ''
+        : t(drill.session.learnerToMove() ? 'drill.yourTurn' : 'drill.opponentTurn');
     } else if (status.over) {
       statusEl.textContent = resultText(status);
     } else if (engineError && game.turn() !== playerColor) {
@@ -489,6 +543,11 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
 
   /** The note card always describes the user's latest move. */
   function renderNotes(): void {
+    renderDrillPanel();
+    if (drill) {
+      renderNoteCard(noteCardEl, null, 'none');
+      return;
+    }
     const last = game
       .history()
       .reverse()
@@ -500,6 +559,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
 
   /** Makes the engine reply if it is its turn. Safe to call at any time. */
   async function engineTurn(): Promise<void> {
+    if (drill) return;
     if (game.status().over || game.turn() === playerColor) return;
     const token = generation;
     thinking = true;
@@ -568,6 +628,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   }
 
   function startNewGame(): void {
+    leaveDrill();
     const choice = colorEl.value as ColorChoice;
     saveForm();
     adoptGame({
@@ -582,6 +643,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   }
 
   function importGame(imported: ImportedGame, color: Color): void {
+    leaveDrill();
     adoptGame({
       game: imported.game,
       id: newId(),
@@ -591,6 +653,213 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
       imported: true,
       analyses: [],
     });
+  }
+
+  // ---- Opening drill -------------------------------------------------------------------------
+
+  function drillLearned(run: DrillRun): number {
+    return run.cards.filter((c) => isMastered(run.records.get(drillId(run.side, c.key)))).length;
+  }
+
+  function renderDrillPanel(): void {
+    sideEl.classList.toggle('drilling', drill !== null);
+    drillEl.hidden = drill === null;
+    if (!drill) {
+      drillEl.replaceChildren();
+      return;
+    }
+    const run = drill;
+    const finished = run.session.finished();
+    const state: DrillPanelState = {
+      family: run.family,
+      side: run.side,
+      total: run.cards.length,
+      learned: drillLearned(run),
+      fen: game.fen(),
+      turn: finished
+        ? 'done'
+        : run.session.learnerToMove() && !run.waiting
+          ? 'learner'
+          : 'opponent',
+      feedback: run.feedback,
+      hintTier: run.hintTier,
+      hintSan: run.session.expected(),
+      done: finished ? { name: finished.name, eco: finished.eco, clean: run.session.clean } : null,
+    };
+    drillEl.replaceChildren(...drillPanelContent(state));
+  }
+
+  /** Writes down what the session says happened (right or wrong cards) and updates progress. */
+  function saveDrillOutcomes(run: DrillRun): void {
+    const now = new Date();
+    for (const { card, ok } of run.session.drain()) {
+      const who = identity(card, run.side);
+      const record = review(run.records.get(who.id), ok, who, now);
+      run.records.set(who.id, record);
+      queueWrite(() => repo.saveDrill(record));
+    }
+  }
+
+  function startDrill(choice: DrillChoice): void {
+    if (!drill) {
+      suspended = {
+        game,
+        gameId,
+        gameStarted,
+        gameImported,
+        playerColor,
+        levelId,
+        analyses: new Map(analyses),
+        failedPlies: new Set(failedPlies),
+        summaryOfferedFor,
+      };
+    }
+    resetEngineWork();
+    viewPly = null;
+    game = new ChessGame();
+    playerColor = choice.side;
+    analyses.clear();
+    failedPlies.clear();
+    drill = {
+      session: new DrillSession(choice.cards, choice.side, choice.records, new Date()),
+      family: choice.family,
+      side: choice.side,
+      cards: choice.cards,
+      records: new Map(choice.records),
+      feedback: null,
+      hintTier: 0,
+      waiting: false,
+    };
+    board.setOrientation(playerColor);
+    evalBar.setOrientation(playerColor);
+    refresh();
+    drillOpponentTurn();
+  }
+
+  /** The opponent plays its book move after a short pause, so the learner sees it happen. */
+  function drillOpponentTurn(): void {
+    const run = drill;
+    if (!run || run.session.finished() || run.session.learnerToMove()) {
+      refresh();
+      return;
+    }
+    const token = generation;
+    run.waiting = true;
+    refresh();
+    setTimeout(() => {
+      if (token !== generation || drill !== run) return;
+      const san = run.session.opponentMove();
+      if (san) game.playSan(san);
+      run.waiting = false;
+      saveDrillOutcomes(run);
+      refresh();
+    }, DRILL_OPPONENT_DELAY_MS);
+  }
+
+  function drillLearnerMove(from: Square, to: Square, promotion?: PromotionPiece): void {
+    const run = drill;
+    if (!run || viewPly !== null || run.waiting || !run.session.learnerToMove()) {
+      refresh();
+      return;
+    }
+    let san: string;
+    try {
+      san = new Chess(game.fen()).move({
+        from,
+        to,
+        promotion: game.needsPromotion(from, to) ? (promotion ?? 'q') : undefined,
+      }).san;
+    } catch {
+      refresh();
+      return;
+    }
+    const result = run.session.learnerMove(san);
+    saveDrillOutcomes(run);
+    run.hintTier = 0;
+    if (result.kind === 'wrong') {
+      run.feedback = {
+        kind: 'wrong',
+        book: result.book,
+        name: result.target.name,
+        eco: result.target.eco,
+      };
+      refresh(); // the piece snaps back: try again, or ask for the answer
+      return;
+    }
+    game.play(from, to, promotion);
+    run.feedback = { kind: 'right', others: result.others };
+    drillOpponentTurn();
+  }
+
+  function drillAction(action: string): void {
+    const run = drill;
+    if (!run) return;
+    if (action === 'exit') {
+      leaveDrill();
+    } else if (action === 'another') {
+      generation++;
+      run.session.restart();
+      game = new ChessGame();
+      viewPly = null;
+      run.feedback = null;
+      run.hintTier = 0;
+      run.waiting = false;
+      drillOpponentTurn();
+    } else if (action === 'playOn') {
+      const played = game;
+      drill = null;
+      suspended = null;
+      generation++;
+      adoptGame({
+        game: played,
+        id: newId(),
+        started: new Date(),
+        playerColor: run.side,
+        level: Number(levelEl.value) || DEFAULT_LEVEL_ID,
+        imported: false,
+        analyses: [],
+      });
+    } else if (viewPly === null && run.session.learnerToMove() && !run.waiting) {
+      if (action === 'hint') {
+        run.hintTier = run.hintTier >= 2 ? 2 : ((run.hintTier + 1) as 1 | 2);
+        refresh();
+      } else if (action === 'answer') {
+        const san = run.session.showAnswer();
+        saveDrillOutcomes(run);
+        if (san) game.playSan(san);
+        run.feedback = null;
+        run.hintTier = 0;
+        drillOpponentTurn();
+      }
+    }
+  }
+
+  /** Back to the game that was on the board before the drill. */
+  function leaveDrill(): void {
+    if (!drill) return;
+    drill = null;
+    generation++;
+    const back = suspended;
+    suspended = null;
+    if (back) {
+      game = back.game;
+      gameId = back.gameId;
+      gameStarted = back.gameStarted;
+      gameImported = back.gameImported;
+      playerColor = back.playerColor;
+      levelId = back.levelId;
+      summaryOfferedFor = back.summaryOfferedFor;
+      analyses.clear();
+      for (const [ply, a] of back.analyses) analyses.set(ply, a);
+      failedPlies.clear();
+      for (const ply of back.failedPlies) failedPlies.add(ply);
+    }
+    viewPly = null;
+    board.setOrientation(playerColor);
+    evalBar.setOrientation(playerColor);
+    refresh();
+    void engineTurn();
+    prefetchPosition();
   }
 
   /** Puts back the game that was being played when the page was closed. */
@@ -622,6 +891,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   }
 
   function undo(): void {
+    if (drill) return;
     if (game.ply() === 0) return;
     viewPly = null;
     resetEngineWork();
@@ -667,6 +937,13 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   });
   menuEl.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') menuEl.open = false;
+  });
+  q('#drill-open').addEventListener('click', () =>
+    openDrillDialog({ repo, defaultSide: playerColor, onStart: startDrill }),
+  );
+  drillEl.addEventListener('click', (event) => {
+    const action = (event.target as HTMLElement).closest('button')?.dataset.action;
+    if (action) drillAction(action);
   });
   q('#tool-summary').addEventListener('click', () => summary.open());
   exportEl.addEventListener('click', () => {

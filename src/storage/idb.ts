@@ -2,6 +2,8 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { MemoryRepository } from './memory';
 import {
   DEFAULT_PROFILE,
+  newerDrill,
+  type DrillRecord,
   type GameRecord,
   type MoveRecord,
   type Profile,
@@ -13,21 +15,26 @@ interface ChessVuiDb extends DBSchema {
   profile: { key: string; value: Profile };
   games: { key: string; value: GameRecord };
   moves: { key: [string, number]; value: MoveRecord; indexes: { byGame: string } };
+  drills: { key: string; value: DrillRecord };
 }
 
 export const DB_NAME = 'chess-vui';
-export const DB_VERSION = 1;
+/** 1: profile, games, moves. 2: adds `drills` (nothing existing is touched). */
+export const DB_VERSION = 2;
 
 export class IdbRepository implements Repository {
   private constructor(private readonly db: IDBPDatabase<ChessVuiDb>) {}
 
   static async open(name = DB_NAME): Promise<IdbRepository> {
     const db = await openDB<ChessVuiDb>(name, DB_VERSION, {
-      upgrade(database) {
-        database.createObjectStore('profile', { keyPath: 'id' });
-        database.createObjectStore('games', { keyPath: 'id' });
-        const moves = database.createObjectStore('moves', { keyPath: ['gameId', 'ply'] });
-        moves.createIndex('byGame', 'gameId');
+      upgrade(database, oldVersion) {
+        if (oldVersion < 1) {
+          database.createObjectStore('profile', { keyPath: 'id' });
+          database.createObjectStore('games', { keyPath: 'id' });
+          const moves = database.createObjectStore('moves', { keyPath: ['gameId', 'ply'] });
+          moves.createIndex('byGame', 'gameId');
+        }
+        if (oldVersion < 2) database.createObjectStore('drills', { keyPath: 'id' });
       },
     });
     return new IdbRepository(db);
@@ -78,16 +85,25 @@ export class IdbRepository implements Repository {
     await tx.done;
   }
 
+  getDrills(): Promise<DrillRecord[]> {
+    return this.db.getAll('drills');
+  }
+
+  async saveDrill(record: DrillRecord): Promise<void> {
+    await this.db.put('drills', record);
+  }
+
   async snapshot(): Promise<Snapshot> {
     return {
       profile: await this.getProfile(),
       games: await this.listGames(),
       moves: await this.db.getAll('moves'),
+      drills: await this.getDrills(),
     };
   }
 
   async merge(snapshot: Snapshot, options: { profile: boolean }): Promise<void> {
-    const tx = this.db.transaction(['profile', 'games', 'moves'], 'readwrite');
+    const tx = this.db.transaction(['profile', 'games', 'moves', 'drills'], 'readwrite');
     if (options.profile) await tx.objectStore('profile').put(snapshot.profile);
     for (const game of snapshot.games) {
       await tx.objectStore('games').put(game);
@@ -95,6 +111,10 @@ export class IdbRepository implements Repository {
       for (const key of old) await tx.objectStore('moves').delete(key);
     }
     for (const move of snapshot.moves) await tx.objectStore('moves').put(move);
+    for (const drill of snapshot.drills) {
+      const old = await tx.objectStore('drills').get(drill.id);
+      await tx.objectStore('drills').put(old ? newerDrill(old, drill) : drill);
+    }
     await tx.done;
   }
 }

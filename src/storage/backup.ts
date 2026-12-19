@@ -1,13 +1,15 @@
-import type { Repository, Snapshot } from './types';
+import type { DrillRecord, Repository, Snapshot } from './types';
 
 export const BACKUP_APP = 'chess-vui';
-export const BACKUP_VERSION = 1;
+/** 1: profile and games. 2: adds `drills`. A version 1 file is still read. */
+export const BACKUP_VERSION = 2;
 
 /** Settings that live in localStorage (needed synchronously at start-up) but travel with a backup. */
 export interface BackupSettings {
   language?: string;
   notation?: string;
   evalBar?: boolean;
+  opening?: boolean;
 }
 
 export interface Backup {
@@ -20,6 +22,8 @@ export interface Backup {
     game: Snapshot['games'][number];
     analyses: Snapshot['moves'][number]['analysis'][];
   }[];
+  /** Progress on opening drills; absent in version 1 files. */
+  drills?: DrillRecord[];
 }
 
 export class BackupError extends Error {
@@ -54,6 +58,7 @@ export async function createBackup(
       game,
       analyses: (byGame.get(game.id) ?? []).sort((a, b) => a.ply - b.ply).map((m) => m.analysis),
     })),
+    drills: snapshot.drills,
   };
 }
 
@@ -92,6 +97,23 @@ export function parseBackup(text: string): Backup {
       entry.analyses.every((a) => isRecord(a) && typeof a.ply === 'number');
     if (!ok) throw new BackupError('malformed', 'A game in the backup is damaged');
   }
+  if (data.drills !== undefined) {
+    const ok =
+      Array.isArray(data.drills) &&
+      data.drills.every(
+        (d) =>
+          isRecord(d) &&
+          typeof d.id === 'string' &&
+          typeof d.family === 'string' &&
+          (d.side === 'white' || d.side === 'black') &&
+          typeof d.right === 'number' &&
+          typeof d.wrong === 'number' &&
+          typeof d.box === 'number' &&
+          typeof d.last === 'string' &&
+          typeof d.due === 'string',
+      );
+    if (!ok) throw new BackupError('malformed', 'The drill progress in the backup is damaged');
+  }
   return data as unknown as Backup;
 }
 
@@ -103,6 +125,7 @@ export async function restoreBackup(repo: Repository, backup: Backup): Promise<n
     moves: backup.games.flatMap((g) =>
       g.analyses.map((analysis) => ({ gameId: g.game.id, ply: analysis.ply, analysis })),
     ),
+    drills: backup.drills ?? [],
   };
   // The profile's activeGameId and lastBackup describe this device, so keep the current profile.
   await repo.merge(snapshot, { profile: false });

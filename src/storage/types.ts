@@ -37,10 +37,36 @@ export interface MoveRecord {
   analysis: MoveAnalysis;
 }
 
+/**
+ * Progress on one opening drill card for one side (spec: the Review table sketched for v0.2 has the
+ * same shape, so it can reuse this). Leitner boxes: 1, 2, 4 and 8 days.
+ */
+export interface DrillRecord {
+  /** `<side>:<hash of the line>`, see `drillId` in openings/drill.ts. */
+  id: string;
+  side: Color;
+  /** Opening family, to count progress per family. */
+  family: string;
+  right: number;
+  wrong: number;
+  /** ISO time of the last try. */
+  last: string;
+  /** 1 to 4. */
+  box: number;
+  /** ISO time from which the card is due again. */
+  due: string;
+}
+
 export interface Snapshot {
   profile: Profile;
   games: GameRecord[];
   moves: MoveRecord[];
+  drills: DrillRecord[];
+}
+
+/** The record that was tried last wins when a backup meets the progress already on the device. */
+export function newerDrill(a: DrillRecord, b: DrillRecord): DrillRecord {
+  return b.last > a.last ? b : a;
 }
 
 export const DEFAULT_PROFILE: Profile = {
@@ -65,8 +91,14 @@ export interface Repository {
   getMoves(gameId: string): Promise<MoveRecord[]>;
   /** Drops the analyses of every ply greater than `ply` (after an undo). */
   deleteMovesAfter(gameId: string, ply: number): Promise<void>;
+  /** Progress on drill cards. */
+  getDrills(): Promise<DrillRecord[]>;
+  saveDrill(record: DrillRecord): Promise<void>;
   /** Everything, for backups. */
   snapshot(): Promise<Snapshot>;
-  /** Adds or overwrites by id; never deletes. A game's moves are replaced by the incoming ones. */
+  /**
+   * Adds or overwrites by id; never deletes. A game's moves are replaced by the incoming ones; a
+   * drill record is replaced only when the incoming one was tried more recently.
+   */
   merge(snapshot: Snapshot, options: { profile: boolean }): Promise<void>;
 }

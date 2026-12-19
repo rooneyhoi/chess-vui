@@ -1,10 +1,16 @@
 import 'fake-indexeddb/auto';
+import { openDB } from 'idb';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { MoveAnalysis } from '../src/analysis/types';
 import { BackupError, createBackup, parseBackup, restoreBackup } from '../src/storage/backup';
-import { IdbRepository } from '../src/storage/idb';
+import { DB_VERSION, IdbRepository } from '../src/storage/idb';
 import { MemoryRepository } from '../src/storage/memory';
-import { DEFAULT_PROFILE, type GameRecord, type Repository } from '../src/storage/types';
+import {
+  DEFAULT_PROFILE,
+  type DrillRecord,
+  type GameRecord,
+  type Repository,
+} from '../src/storage/types';
 
 function game(id: string, date: string): GameRecord {
   return {
@@ -37,6 +43,20 @@ function analysis(ply: number): MoveAnalysis {
     missedMate: false,
     playedBest: true,
     reason: null,
+  };
+}
+
+function drill(id: string, last: string, patch: Partial<DrillRecord> = {}): DrillRecord {
+  return {
+    id,
+    side: 'white',
+    family: "Queen's Gambit",
+    right: 1,
+    wrong: 0,
+    last,
+    box: 1,
+    due: '2026-02-01T00:00:00.000Z',
+    ...patch,
   };
 }
 
@@ -101,6 +121,33 @@ describe.each(makers)('%s repository', (_name, make) => {
     expect((await other.getMoves('a'))[0]?.analysis.san).toBe('e4');
   });
 
+  it('stores drill progress by id and overwrites it', async () => {
+    expect(await repo.getDrills()).toEqual([]);
+    await repo.saveDrill(drill('white:a', '2026-01-01T00:00:00.000Z'));
+    await repo.saveDrill(drill('black:a', '2026-01-01T00:00:00.000Z', { side: 'black' }));
+    await repo.saveDrill(drill('white:a', '2026-01-02T00:00:00.000Z', { box: 2, right: 2 }));
+    const all = (await repo.getDrills()).sort((a, b) => a.id.localeCompare(b.id));
+    expect(all.map((d) => [d.id, d.box])).toEqual([
+      ['black:a', 1],
+      ['white:a', 2],
+    ]);
+  });
+
+  it('carries drill progress through a backup, keeping the more recent try on a merge', async () => {
+    await repo.saveDrill(drill('white:a', '2026-01-05T00:00:00.000Z', { box: 3 }));
+    await repo.saveDrill(drill('white:b', '2026-01-01T00:00:00.000Z', { box: 1 }));
+    const backup = await createBackup(repo, {});
+    expect(parseBackup(JSON.stringify(backup)).drills).toHaveLength(2);
+
+    const other = await make();
+    await other.saveDrill(drill('white:a', '2026-01-09T00:00:00.000Z', { box: 4 })); // newer here
+    await other.saveDrill(drill('white:b', '2025-12-01T00:00:00.000Z', { box: 4 })); // older here
+    await restoreBackup(other, parseBackup(JSON.stringify(backup)));
+    const byId = new Map((await other.getDrills()).map((d) => [d.id, d]));
+    expect(byId.get('white:a')?.box).toBe(4);
+    expect(byId.get('white:b')?.box).toBe(1);
+  });
+
   it('restoring replaces a game of the same id and keeps other games', async () => {
     await repo.saveGame(game('a', '2026-01-01T10:00:00Z'));
     await repo.saveMove({ gameId: 'a', ply: 1, analysis: analysis(1) });
@@ -114,7 +161,63 @@ describe.each(makers)('%s repository', (_name, make) => {
   });
 });
 
+describe('database upgrade from version 1', () => {
+  it('adds the drills store and leaves games and moves as they were', async () => {
+    expect(DB_VERSION).toBe(2);
+    const name = `upgrade-${++counter}`;
+    // A database exactly as version 1 of the app made it.
+    const old = await openDB(name, 1, {
+      upgrade(db) {
+        db.createObjectStore('profile', { keyPath: 'id' });
+        db.createObjectStore('games', { keyPath: 'id' });
+        db.createObjectStore('moves', { keyPath: ['gameId', 'ply'] }).createIndex(
+          'byGame',
+          'gameId',
+        );
+      },
+    });
+    await old.put('games', game('old', '2025-12-01T10:00:00Z'));
+    await old.put('moves', { gameId: 'old', ply: 1, analysis: analysis(1) });
+    await old.put('profile', { ...DEFAULT_PROFILE, level: 6, activeGameId: 'old' });
+    old.close();
+
+    const repo = await IdbRepository.open(name);
+    expect((await repo.getGame('old'))?.pgn).toBe('1. e4 e5 *');
+    expect((await repo.getMoves('old'))[0]?.analysis.san).toBe('e4');
+    expect((await repo.getProfile()).level).toBe(6);
+    expect(await repo.getDrills()).toEqual([]);
+    await repo.saveDrill(drill('white:a', '2026-01-01T00:00:00.000Z'));
+    expect(await repo.getDrills()).toHaveLength(1);
+  });
+});
+
 describe('parseBackup', () => {
+  it('still reads a version 1 file, which has no drills', () => {
+    const v1 = JSON.stringify({
+      app: 'chess-vui',
+      version: 1,
+      exportedAt: '2026-01-01T00:00:00.000Z',
+      settings: {},
+      profile: { ...DEFAULT_PROFILE },
+      games: [{ game: game('g', '2026-01-01T10:00:00Z'), analyses: [] }],
+    });
+    const parsed = parseBackup(v1);
+    expect(parsed.drills).toBeUndefined();
+    expect(parsed.games).toHaveLength(1);
+  });
+
+  it('rejects damaged drill progress', () => {
+    const bad = JSON.stringify({
+      app: 'chess-vui',
+      version: 2,
+      settings: {},
+      profile: {},
+      games: [],
+      drills: [{ id: 5 }],
+    });
+    expect(() => parseBackup(bad)).toThrow(BackupError);
+  });
+
   const code = (text: string): string | undefined => {
     try {
       parseBackup(text);

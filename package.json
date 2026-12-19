@@ -13,6 +13,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "build:openings": "node scripts/build-openings.mjs",
+    "eval:openings": "node scripts/eval-openings.mjs 14 8",
+    "build:drills": "node scripts/build-drills.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "eslint src tests",

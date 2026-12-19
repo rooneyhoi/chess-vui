@@ -140,6 +140,15 @@ export class ChessGame {
     }
   }
 
+  /** Plays a move given in SAN (a book line). Returns null (position unchanged) if it is illegal. */
+  playSan(san: string): PlayedMove | null {
+    try {
+      return toPlayedMove(this.chess.move(san), this.ply());
+    } catch {
+      return null;
+    }
+  }
+
   undo(): PlayedMove | null {
     const ply = this.ply();
     const move = this.chess.undo();
