@@ -55,8 +55,8 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   const upperFirst = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
   root.innerHTML = `
     <main class="layout">
+      <div class="toprow">
       <header class="settings">
-        <label class="check"><input type="checkbox" id="evalbar-toggle" /><span data-i18n="settings.evalBar"></span></label>
         <label><span data-i18n="settings.language"></span>
           <select id="lang">
             ${LANGUAGES.map((l) => `<option value="${l}">${LANGUAGE_NAMES[l]}</option>`).join('')}
@@ -67,17 +67,6 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
             ${NOTATIONS.map((n) => `<option value="${n}" data-i18n="settings.notation${upperFirst(n)}"></option>`).join('')}
           </select>
         </label>
-        <details class="menu" id="menu">
-          <summary data-i18n="tools.menu"></summary>
-          <div class="menu-list">
-            <button type="button" id="tool-summary" data-i18n="tools.summary"></button>
-            <button type="button" id="tool-export" data-i18n="tools.exportPgn"></button>
-            <button type="button" id="tool-import" data-i18n="tools.importPgn"></button>
-            <button type="button" id="tool-backup" data-i18n="tools.backup"></button>
-            <button type="button" id="tool-about" data-i18n="tools.about"></button>
-          </div>
-        </details>
-        <button type="button" class="backup-reminder" id="backup-reminder" data-i18n="backup.reminder" hidden></button>
       </header>
       <form class="setup" id="setup">
         <label><span data-i18n="setup.level"></span>
@@ -97,6 +86,18 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
         </label>
         <button type="submit" data-i18n="setup.newGame"></button>
       </form>
+        <details class="menu" id="menu">
+          <summary data-i18n="tools.menu"></summary>
+          <div class="menu-list">
+            <button type="button" id="tool-summary" data-i18n="tools.summary"></button>
+            <button type="button" id="tool-export" data-i18n="tools.exportPgn"></button>
+            <button type="button" id="tool-import" data-i18n="tools.importPgn"></button>
+            <button type="button" id="tool-backup" data-i18n="tools.backup"></button>
+            <button type="button" id="tool-about" data-i18n="tools.about"></button>
+          </div>
+        </details>
+        <button type="button" class="backup-reminder" id="backup-reminder" data-i18n="backup.reminder" hidden></button>
+      </div>
       <div class="board-col">
         <div class="board-frame">
           <div id="eval-bar"></div>
@@ -107,10 +108,13 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
         <p class="status" id="status" role="status"></p>
         <div class="controls">
           <button type="button" id="back" data-i18n="controls.back" data-i18n-title="controls.backTitle"></button>
-          <button type="button" id="undo" data-i18n="controls.undo" data-i18n-title="controls.undoTitle"></button>
-          <button type="button" id="flip" data-i18n="controls.flip"></button>
+          <div class="controls-mid">
+            <button type="button" id="undo" data-i18n="controls.undo" data-i18n-title="controls.undoTitle"></button>
+            <button type="button" id="flip" data-i18n="controls.flip"></button>
+          </div>
           <button type="button" id="next" data-i18n="controls.next" data-i18n-title="controls.nextTitle"></button>
         </div>
+        <label class="check"><input type="checkbox" id="evalbar-toggle" /><span data-i18n="settings.evalBar"></span></label>
       </div>
       <div class="side">
         <section class="hint-panel" id="hint-panel" data-i18n-aria="hint.title"></section>
@@ -136,7 +140,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   const langEl = q<HTMLSelectElement>('#lang');
   const notationEl = q<HTMLSelectElement>('#notation');
   const evalToggleEl = q<HTMLInputElement>('#evalbar-toggle');
-  const frameEl = q('.board-frame');
+  const colEl = q('.board-col');
   const reminderEl = q<HTMLButtonElement>('#backup-reminder');
   const exportEl = q<HTMLButtonElement>('#tool-export');
   const backEl = q<HTMLButtonElement>('#back');
@@ -650,7 +654,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
     }
     evalBar.render();
     evalToggleEl.checked = showEvalBar();
-    frameEl.classList.toggle('no-bar', !showEvalBar());
+    colEl.classList.toggle('no-bar', !showEvalBar());
     langEl.value = currentLanguage();
     notationEl.value = notationSetting();
   }

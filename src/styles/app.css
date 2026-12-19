@@ -52,11 +52,14 @@ body {
 }
 
 /* The board with the advantage bar on its left, rank numbers beside it and file letters below. */
-.board-frame {
+.board-col {
   --board-max: min(720px, 88dvh);
   --bar: clamp(26px, 4vw, 34px);
   --rank-w: clamp(20px, 3vw, 30px);
   --file-h: clamp(22px, 3vw, 30px);
+}
+
+.board-frame {
   display: grid;
   grid-template-columns: var(--bar) var(--rank-w) minmax(0, 1fr);
   grid-template-rows: auto var(--file-h);
@@ -168,13 +171,18 @@ body {
   color: #efeeea;
 }
 
-.settings,
-.setup {
+/* One row: language, piece letters, level, colour, new game and the menu; wraps when narrow. */
+.toprow {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: end;
   justify-content: center;
+}
+
+.settings,
+.setup {
+  display: contents;
 }
 
 .settings label,
@@ -202,11 +210,46 @@ select {
   color: var(--muted);
 }
 
+/*
+ * Back and Next sit under the outer edges of the board (same width and left offset as the board
+ * inside the frame); Take back and Flip are centred between them.
+ */
 .controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: calc(var(--board-max) + var(--bar) + var(--rank-w));
+  margin: 0 auto;
+  padding-left: calc(var(--bar) + var(--rank-w));
+}
+
+.controls > #back {
+  justify-self: start;
+}
+
+.controls > #next {
+  justify-self: end;
+}
+
+.controls-mid {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: center;
-  flex-wrap: wrap;
+}
+
+@media (max-width: 599px) {
+  .controls,
+  .controls-mid {
+    gap: 6px;
+  }
+
+  .controls button {
+    padding: 10px 8px;
+    font-size: 0.9rem;
+  }
 }
 
 button {
@@ -302,18 +345,13 @@ button:focus-visible {
     padding-top: 16px;
   }
 
-  .settings,
-  .setup {
+  .toprow {
     grid-column: 1 / -1;
     justify-content: flex-start;
   }
 
-  .board-frame {
-    --board-max: max(400px, min(720px, 100dvh - 290px));
-  }
-
-  .controls {
-    justify-content: flex-start;
+  .board-col {
+    --board-max: max(400px, min(720px, 100dvh - 240px));
   }
 
   .move-list {
@@ -401,7 +439,8 @@ button:focus-visible {
   margin: 2px 0;
 }
 
-.settings .check {
+.check {
+  justify-self: center;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -410,17 +449,17 @@ button:focus-visible {
   font-size: 0.9rem;
 }
 
-.settings .check input {
+.check input {
   width: 20px;
   height: 20px;
   accent-color: var(--accent);
 }
 
-.board-frame.no-bar {
+.board-col.no-bar {
   --bar: 0px;
 }
 
-.board-frame.no-bar #eval-bar {
+.board-col.no-bar #eval-bar {
   display: none;
 }
 
@@ -494,7 +533,7 @@ button:focus-visible {
 }
 
 @media (max-width: 599px) {
-  .settings {
+  .toprow {
     position: relative;
   }
 
