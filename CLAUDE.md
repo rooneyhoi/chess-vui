@@ -20,12 +20,13 @@ Run everything from this folder. On Windows run `vitest` from PowerShell, not Gi
 - `src/engine/` UCI client (`uci.ts`), worker transport, opponent (weakened by `levels.ts`) and analyzer (full strength, cached by FEN, cancellable). The opponent and the analyzer are two separate workers.
 - `src/analysis/` grading (`grade.ts`), board helpers (`board.ts`), mistake detectors (`detectors/`), `explain.ts` (picks the reason, builds the language-neutral explain data).
 - `src/i18n/` i18next setup and settings (`index.ts`: language, notation, change listeners, saved in localStorage until M8 moves it into the profile), `locales/{vi,en,de}.json`, `notation.ts` (SAN piece letters, German K D T L S), `note.ts` (note sentences from `Reason` data).
-- `src/ui/` board (Chessground), note card and move list. `src/app.ts` wires everything.
+- `src/ui/` board (Chessground; coordinates are drawn by us, outside the board, with `coordinates: false`), advantage bar (`evalbar.ts`, always White's point of view, fed by `Analyzer.evaluate` of the current position), note card and move list. `src/app.ts` wires everything.
+- Layout: narrow screens are one column ordered by CSS `order` (the `.board-col` and `.side` wrappers use `display: contents`); from 1100px the board has the left column and settings, new game, buttons and notes the right one. The frame's `--board-px` variable is set by `BoardView` because Chessground draws the board slightly smaller than its container.
 - `tests/fixtures/positions/<reason>.json` one file per mistake type: positive and negative positions, checked against the real engine.
 
 ## Rules that are easy to break
 
-- Analysis results are language-neutral data (`MoveAnalysis`, `Reason`). Text is built at render time from i18n keys, never stored, so changing language re-renders old notes. Do not put translated strings into analysis objects or storage.
+- Analysis results are language-neutral data (`MoveAnalysis`, `Reason`). Piece colour is not stored: `note.ts` derives it from the role (the mover's pieces are in danger, the opponent's do the damage) and the mover's colour. Text is built at render time from i18n keys, never stored, so changing language re-renders old notes. Do not put translated strings into analysis objects or storage.
 - Mistake detectors follow "when not sure, do not assign a reason": a board pattern is not enough, the engine line must confirm it (material actually lost). No reason means the note shows only the score, the better move and the best line. Every detector needs a positive and a negative fixture.
 - Grades are in integer centipawns from the mover's point of view: good under 50, inaccuracy 50-99, mistake 100-199, blunder 200 or more. Already clearly winning or losing positions are not penalised. Thresholds live in `GRADE_THRESHOLDS_CP`.
 - Colours: `src/core` uses `'white' | 'black'`, chess.js and `src/analysis/board.ts` use `'w' | 'b'`. Convert at the boundary.

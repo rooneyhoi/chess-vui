@@ -87,5 +87,30 @@
     "threat": "Threat: your opponent plays {{move}}.",
     "best": "Better was: {{move}}.",
     "line": "Best line: {{line}}."
+  },
+  "colored": {
+    "white": {
+      "P": "white pawn",
+      "N": "white knight",
+      "B": "white bishop",
+      "R": "white rook",
+      "Q": "white queen",
+      "K": "white king"
+    },
+    "black": {
+      "P": "black pawn",
+      "N": "black knight",
+      "B": "black bishop",
+      "R": "black rook",
+      "Q": "black queen",
+      "K": "black king"
+    }
+  },
+  "evalbar": {
+    "label": "Evaluation bar",
+    "even": "Equal ({{value}})",
+    "white": "White is better ({{value}})",
+    "black": "Black is better ({{value}})",
+    "unknown": "Calculating the evaluation…"
   }
 }

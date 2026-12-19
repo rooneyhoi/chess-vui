@@ -85,5 +85,30 @@
     "threat": "Nguy cơ: đối thủ chơi {{move}}.",
     "best": "Nên đi: {{move}}.",
     "line": "Biến tốt nhất: {{line}}."
+  },
+  "colored": {
+    "white": {
+      "P": "tốt trắng",
+      "N": "mã trắng",
+      "B": "tượng trắng",
+      "R": "xe trắng",
+      "Q": "hậu trắng",
+      "K": "vua trắng"
+    },
+    "black": {
+      "P": "tốt đen",
+      "N": "mã đen",
+      "B": "tượng đen",
+      "R": "xe đen",
+      "Q": "hậu đen",
+      "K": "vua đen"
+    }
+  },
+  "evalbar": {
+    "label": "Thanh lợi thế",
+    "even": "Cân bằng ({{value}})",
+    "white": "Trắng hơn ({{value}})",
+    "black": "Đen hơn ({{value}})",
+    "unknown": "Đang tính lợi thế…"
   }
 }

@@ -30,7 +30,7 @@ describe('noteSentences', () => {
       analysis({ reason: { id: 'hanging_piece', piece: 'N', square: 'f3', threat: 'Qxf3' } }),
     );
     expect(lines).toEqual([
-      'Mã ở f3 không còn được bảo vệ.',
+      'Mã trắng ở F3 không còn được bảo vệ.',
       'Nguy cơ: đối thủ chơi …Qxf3.',
       'Nên đi: Be2.',
     ]);
@@ -95,7 +95,7 @@ describe('reasonText', () => {
       { id: 'discovered_attack', ...piece('Q', 'd8'), by: piece('R', 'd1') },
     ] as Parameters<typeof reasonText>[0][];
     for (const reason of cases) {
-      const text = reasonText(reason);
+      const text = reasonText(reason, 'white');
       expect(text, reason.id).not.toMatch(/\{\{|undefined|NaN/);
       expect(text.length, reason.id).toBeGreaterThan(10);
     }

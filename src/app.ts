@@ -19,6 +19,7 @@ import {
 } from './i18n';
 import { createWorkerTransport } from './engine/transport';
 import { BoardView } from './ui/board';
+import { EvalBar } from './ui/evalbar';
 import { renderMoveList, renderNoteCard } from './ui/notes';
 
 type ColorChoice = Color | 'random';
@@ -27,7 +28,16 @@ export function mountApp(root: HTMLElement): void {
   const upperFirst = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
   root.innerHTML = `
     <main class="layout">
-      <section class="board-column">
+      <div class="board-col">
+        <div class="board-frame">
+          <div id="eval-bar"></div>
+          <div class="rank-labels" id="rank-labels" aria-hidden="true"></div>
+          <div class="board-wrap" id="board"></div>
+          <div class="file-labels" id="file-labels" aria-hidden="true"></div>
+        </div>
+        <p class="status" id="status" role="status"></p>
+      </div>
+      <div class="side">
         <div class="settings">
           <label><span data-i18n="settings.language"></span>
             <select id="lang">
@@ -58,18 +68,16 @@ export function mountApp(root: HTMLElement): void {
           </label>
           <button type="submit" data-i18n="setup.newGame"></button>
         </form>
-        <div class="board-wrap" id="board"></div>
-        <p class="status" id="status" role="status"></p>
         <div class="controls">
           <button type="button" id="undo" data-i18n="controls.undo"></button>
           <button type="button" id="flip" data-i18n="controls.flip"></button>
         </div>
-      </section>
-      <aside class="side-panel" id="notes" data-i18n-aria="side.notes">
-        <div class="note-card" id="note-card" role="status" aria-live="polite"></div>
-        <h2 data-i18n="side.moves"></h2>
-        <ol class="move-list" id="move-list"></ol>
-      </aside>
+        <aside class="side-panel" id="notes" data-i18n-aria="side.notes">
+          <div class="note-card" id="note-card" role="status" aria-live="polite"></div>
+          <h2 data-i18n="side.moves"></h2>
+          <ol class="move-list" id="move-list"></ol>
+        </aside>
+      </div>
     </main>`;
 
   const q = <T extends HTMLElement>(selector: string): T => {
@@ -173,7 +181,10 @@ export function mountApp(root: HTMLElement): void {
       .catch(() => undefined);
   }
 
+  const evalBar = new EvalBar(q('#eval-bar'));
+
   const board = new BoardView(boardEl, {
+    labels: { ranks: q('#rank-labels'), files: q('#file-labels') },
     onMove: (from: Square, to: Square, promotion?: PromotionPiece) => {
       const played =
         thinking || game.turn() !== playerColor ? null : game.play(from, to, promotion);
@@ -196,6 +207,20 @@ export function mountApp(root: HTMLElement): void {
     renderStatus();
     renderMoves();
     renderNotes();
+    updateEvalBar();
+  }
+
+  /** Asks the analyzer for the current position (usually already cached or in progress). */
+  function updateEvalBar(): void {
+    const fen = game.fen();
+    const turn = game.turn();
+    const token = generation;
+    void loadAnalyzer()
+      .then((a) => a.evaluate(fen))
+      .then((result) => {
+        if (token === generation && fen === game.fen()) evalBar.set(result.score, turn);
+      })
+      .catch(() => undefined);
   }
 
   function renderStatus(): void {
@@ -277,6 +302,8 @@ export function mountApp(root: HTMLElement): void {
     analyses.clear();
     failedPlies.clear();
     board.setOrientation(playerColor);
+    evalBar.setOrientation(playerColor);
+    evalBar.clear();
     refresh();
     void opponent?.newGame().catch(() => undefined);
     void engineTurn();
@@ -306,7 +333,10 @@ export function mountApp(root: HTMLElement): void {
     startNewGame();
   });
   q('#undo').addEventListener('click', undo);
-  q('#flip').addEventListener('click', () => board.flip());
+  q('#flip').addEventListener('click', () => {
+    board.flip();
+    evalBar.setOrientation(board.orientation());
+  });
 
   /** Static labels, level names and the two selects; dynamic text is redrawn by refresh(). */
   function applyTexts(): void {
@@ -319,6 +349,7 @@ export function mountApp(root: HTMLElement): void {
     for (const el of root.querySelectorAll<HTMLOptionElement>('option[data-level]')) {
       el.textContent = `${el.dataset.level} · ${t(`level.${el.dataset.level}`)}`;
     }
+    evalBar.render();
     langEl.value = currentLanguage();
     notationEl.value = notationSetting();
   }

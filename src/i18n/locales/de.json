@@ -69,36 +69,76 @@
   },
   "pieceForm": {
     "nom": {
-      "P": "der Bauer",
-      "N": "der Springer",
-      "B": "der Läufer",
-      "R": "der Turm",
-      "Q": "die Dame",
-      "K": "der König"
+      "white": {
+        "P": "der weiße Bauer",
+        "N": "der weiße Springer",
+        "B": "der weiße Läufer",
+        "R": "der weiße Turm",
+        "Q": "die weiße Dame",
+        "K": "der weiße König"
+      },
+      "black": {
+        "P": "der schwarze Bauer",
+        "N": "der schwarze Springer",
+        "B": "der schwarze Läufer",
+        "R": "der schwarze Turm",
+        "Q": "die schwarze Dame",
+        "K": "der schwarze König"
+      }
     },
     "acc": {
-      "P": "den Bauern",
-      "N": "den Springer",
-      "B": "den Läufer",
-      "R": "den Turm",
-      "Q": "die Dame",
-      "K": "den König"
+      "white": {
+        "P": "den weißen Bauern",
+        "N": "den weißen Springer",
+        "B": "den weißen Läufer",
+        "R": "den weißen Turm",
+        "Q": "die weiße Dame",
+        "K": "den weißen König"
+      },
+      "black": {
+        "P": "den schwarzen Bauern",
+        "N": "den schwarzen Springer",
+        "B": "den schwarzen Läufer",
+        "R": "den schwarzen Turm",
+        "Q": "die schwarze Dame",
+        "K": "den schwarzen König"
+      }
     },
     "dat": {
-      "P": "dem Bauern",
-      "N": "dem Springer",
-      "B": "dem Läufer",
-      "R": "dem Turm",
-      "Q": "der Dame",
-      "K": "dem König"
+      "white": {
+        "P": "dem weißen Bauern",
+        "N": "dem weißen Springer",
+        "B": "dem weißen Läufer",
+        "R": "dem weißen Turm",
+        "Q": "der weißen Dame",
+        "K": "dem weißen König"
+      },
+      "black": {
+        "P": "dem schwarzen Bauern",
+        "N": "dem schwarzen Springer",
+        "B": "dem schwarzen Läufer",
+        "R": "dem schwarzen Turm",
+        "Q": "der schwarzen Dame",
+        "K": "dem schwarzen König"
+      }
     },
     "accInd": {
-      "P": "einen Bauern",
-      "N": "einen Springer",
-      "B": "einen Läufer",
-      "R": "einen Turm",
-      "Q": "eine Dame",
-      "K": "einen König"
+      "white": {
+        "P": "einen weißen Bauern",
+        "N": "einen weißen Springer",
+        "B": "einen weißen Läufer",
+        "R": "einen weißen Turm",
+        "Q": "eine weiße Dame",
+        "K": "einen weißen König"
+      },
+      "black": {
+        "P": "einen schwarzen Bauern",
+        "N": "einen schwarzen Springer",
+        "B": "einen schwarzen Läufer",
+        "R": "einen schwarzen Turm",
+        "Q": "eine schwarze Dame",
+        "K": "einen schwarzen König"
+      }
     }
   },
   "reason": {
@@ -121,5 +161,30 @@
     "threat": "Drohung: Dein Gegner spielt {{move}}.",
     "best": "Besser war: {{move}}.",
     "line": "Beste Variante: {{line}}."
+  },
+  "colored": {
+    "white": {
+      "P": "weißer Bauer",
+      "N": "weißer Springer",
+      "B": "weißer Läufer",
+      "R": "weißer Turm",
+      "Q": "weiße Dame",
+      "K": "weißer König"
+    },
+    "black": {
+      "P": "schwarzer Bauer",
+      "N": "schwarzer Springer",
+      "B": "schwarzer Läufer",
+      "R": "schwarzer Turm",
+      "Q": "schwarze Dame",
+      "K": "schwarzer König"
+    }
+  },
+  "evalbar": {
+    "label": "Bewertungsbalken",
+    "even": "Ausgeglichen ({{value}})",
+    "white": "Weiß steht besser ({{value}})",
+    "black": "Schwarz steht besser ({{value}})",
+    "unknown": "Bewertung wird berechnet…"
   }
 }

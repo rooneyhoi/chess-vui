@@ -9,6 +9,8 @@ import { t } from '../i18n';
 export interface BoardOptions {
   /** Called when the user finishes a legal-looking move (promotion already chosen). */
   onMove: (from: Square, to: Square, promotion?: PromotionPiece) => void;
+  /** Where the rank numbers and file letters are drawn, outside the board. */
+  labels?: { ranks: HTMLElement; files: HTMLElement };
 }
 
 export interface SyncOptions {
@@ -29,6 +31,7 @@ export class BoardView {
   private game: ChessGame | null = null;
   private lastSync: SyncOptions = { movableColor: null };
   private promotionLayer: HTMLElement | null = null;
+  private readonly resizeObserver: ResizeObserver | null = null;
 
   constructor(
     container: HTMLElement,
@@ -36,7 +39,7 @@ export class BoardView {
   ) {
     this.host = container;
     this.cg = Chessground(container, {
-      coordinates: true,
+      coordinates: false, // drawn by renderLabels(), larger and outside the board
       animation: { enabled: true, duration: 180 },
       highlight: { lastMove: true, check: true },
       movable: {
@@ -48,6 +51,26 @@ export class BoardView {
       premovable: { enabled: false },
       draggable: { showGhost: true },
     });
+    this.renderLabels();
+    this.resizeObserver = this.trackBoardSize();
+  }
+
+  /**
+   * Chessground draws the board a few pixels smaller than its container (a multiple of 8). The
+   * bar and the labels line up with the real board through the --board-px variable on the frame.
+   */
+  private trackBoardSize(): ResizeObserver | null {
+    const frame = this.host.parentElement;
+    const board = this.host.querySelector('cg-board');
+    if (!frame || !board || typeof ResizeObserver === 'undefined') return null;
+    const measure = (): void => {
+      frame.style.setProperty('--board-px', `${board.getBoundingClientRect().width}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(this.host);
+    observer.observe(board);
+    measure();
+    return observer;
   }
 
   /** Pushes the game position (and who may move) into the board. */
@@ -84,10 +107,29 @@ export class BoardView {
 
   setOrientation(color: Color): void {
     if (this.cg.state.orientation !== color) this.cg.toggleOrientation();
+    this.renderLabels();
   }
 
   flip(): void {
     this.cg.toggleOrientation();
+    this.renderLabels();
+  }
+
+  /** Rank numbers run from the player's side up; file letters run left to right as seen. */
+  private renderLabels(): void {
+    const labels = this.options.labels;
+    if (!labels) return;
+    const white = this.cg.state.orientation === 'white';
+    const ranks = white ? '87654321' : '12345678';
+    const files = white ? 'ABCDEFGH' : 'HGFEDCBA';
+    const spans = (chars: string): HTMLElement[] =>
+      [...chars].map((char) => {
+        const span = document.createElement('span');
+        span.textContent = char;
+        return span;
+      });
+    labels.ranks.replaceChildren(...spans(ranks));
+    labels.files.replaceChildren(...spans(files));
   }
 
   /** Arrows and highlights drawn by the app (hints), not by the user. */
@@ -96,6 +138,7 @@ export class BoardView {
   }
 
   destroy(): void {
+    this.resizeObserver?.disconnect();
     this.closePromotion();
     this.cg.destroy();
   }

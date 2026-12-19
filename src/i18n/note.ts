@@ -1,4 +1,5 @@
 import type { MoveAnalysis } from '../analysis/types';
+import type { Color } from '../core/types';
 import type { PieceLetter, PieceOn, Reason } from '../analysis/reasons';
 import { hasKey, t } from './index';
 import { localizeSan } from './notation';
@@ -10,15 +11,20 @@ const FORMS = ['Nom', 'Acc', 'Dat', 'AccInd'] as const;
 
 /**
  * Template parameters for one piece role, e.g. role "by": `by`, `By` (sentence start),
- * `byNom`, `ByNom`, `byAcc`, `byDat`, `byAccInd`. A form missing from the language falls back
- * to the bare piece name, so English and Vietnamese need no extra keys.
+ * `byNom`, `ByNom`, `byAcc`, `byDat`, `byAccInd`. Names always include the colour ("white knight").
+ * A form missing from the language falls back to the bare coloured name, so English and
+ * Vietnamese need no extra keys.
  */
-function pieceParams(role: string, letter: PieceLetter | undefined): Record<string, string> {
+function pieceParams(
+  role: string,
+  letter: PieceLetter | undefined,
+  color: Color,
+): Record<string, string> {
   if (!letter) return {};
-  const bare = t(`piece.${letter}`);
+  const bare = t(`colored.${color}.${letter}`);
   const params: Record<string, string> = { [role]: bare, [upperFirst(role)]: upperFirst(bare) };
   for (const form of FORMS) {
-    const key = `pieceForm.${form.charAt(0).toLowerCase()}${form.slice(1)}.${letter}`;
+    const key = `pieceForm.${form.charAt(0).toLowerCase()}${form.slice(1)}.${color}.${letter}`;
     const word = hasKey(key) ? t(key) : bare;
     params[`${role}${form}`] = word;
     params[`${upperFirst(role)}${form}`] = upperFirst(word);
@@ -26,22 +32,32 @@ function pieceParams(role: string, letter: PieceLetter | undefined): Record<stri
   return params;
 }
 
+/** Squares are shown as on the board labels: "F3". Moves (SAN) keep their usual lower case. */
+const squareName = (square: string): string => square.toUpperCase();
+
 function squareParam(role: string, on: PieceOn | undefined): Record<string, string> {
-  return on ? { [`${role}Square`]: on.square } : {};
+  return on ? { [`${role}Square`]: squareName(on.square) } : {};
 }
 
-function reasonParams(reason: Reason): Record<string, unknown> {
+/**
+ * Whose piece each role is, from the point of view of the player whose move was graded. The
+ * detectors always use the roles this way: the mover's pieces are the ones in danger (piece, back,
+ * a, b, gave), the opponent's are the ones doing the damage (by) or the ones won (got); only a
+ * missed capture is about an opponent piece in the `piece` role.
+ */
+function reasonParams(reason: Reason, mover: Color): Record<string, unknown> {
+  const opponent: Color = mover === 'white' ? 'black' : 'white';
   const [a, b] = reason.targets ?? [];
   const back = reason.targets?.[0];
   return {
-    ...pieceParams('piece', reason.piece),
-    ...pieceParams('by', reason.by?.piece),
-    ...pieceParams('back', back?.piece),
-    ...pieceParams('a', a?.piece),
-    ...pieceParams('b', b?.piece),
-    ...pieceParams('gave', reason.gave),
-    ...pieceParams('got', reason.got),
-    square: reason.square,
+    ...pieceParams('piece', reason.piece, reason.id === 'missed_capture' ? opponent : mover),
+    ...pieceParams('by', reason.by?.piece, opponent),
+    ...pieceParams('back', back?.piece, mover),
+    ...pieceParams('a', a?.piece, mover),
+    ...pieceParams('b', b?.piece, mover),
+    ...pieceParams('gave', reason.gave, mover),
+    ...pieceParams('got', reason.got, opponent),
+    square: reason.square ? squareName(reason.square) : undefined,
     ...squareParam('by', reason.by),
     ...squareParam('back', back),
     ...squareParam('a', a),
@@ -51,8 +67,8 @@ function reasonParams(reason: Reason): Record<string, unknown> {
 }
 
 /** The sentence for a reason. Mate reasons use plural keys; the rest have a single form. */
-export function reasonText(reason: Reason): string {
-  return t(`reason.${reason.id}`, reasonParams(reason));
+export function reasonText(reason: Reason, mover: Color): string {
+  return t(`reason.${reason.id}`, reasonParams(reason, mover));
 }
 
 /**
@@ -85,7 +101,7 @@ export function noteSentences(analysis: MoveAnalysis): string[] {
   const lines: string[] = [];
   const { reason } = analysis;
   if (reason) {
-    lines.push(reasonText(reason));
+    lines.push(reasonText(reason, analysis.color));
     if (reason.threat && reason.id !== 'missed_mate') {
       lines.push(t('note.threat', { move: threatMove(analysis, reason.threat) }));
     }

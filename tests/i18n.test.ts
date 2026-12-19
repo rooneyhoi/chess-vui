@@ -82,8 +82,13 @@ describe('locale files', () => {
 
   it('give German a form of every piece in every case', () => {
     for (const form of ['nom', 'acc', 'dat', 'accInd']) {
-      for (const letter of ['P', 'N', 'B', 'R', 'Q', 'K']) {
-        expect(flat.de[`pieceForm.${form}.${letter}`], `${form} ${letter}`).toBeTruthy();
+      for (const color of ['white', 'black']) {
+        for (const letter of ['P', 'N', 'B', 'R', 'Q', 'K']) {
+          expect(
+            flat.de[`pieceForm.${form}.${color}.${letter}`],
+            `${form} ${color} ${letter}`,
+          ).toBeTruthy();
+        }
       }
     }
   });
@@ -172,7 +177,7 @@ describe('the same analysis in three languages', () => {
   it('English', () => {
     setLanguage('en');
     expect(noteSentences(analysis(hanging))).toEqual([
-      'Your knight on f3 is no longer protected.',
+      'Your white knight on F3 is no longer protected.',
       'Threat: your opponent plays …Qxf3.',
       'Better was: Be2.',
     ]);
@@ -181,7 +186,7 @@ describe('the same analysis in three languages', () => {
   it('German, with German letters', () => {
     setLanguage('de');
     expect(noteSentences(analysis(hanging))).toEqual([
-      'Der Springer auf f3 ist nicht mehr gedeckt.',
+      'Der weiße Springer auf F3 ist nicht mehr gedeckt.',
       'Drohung: Dein Gegner spielt …Dxf3.',
       'Besser war: Le2.',
     ]);
@@ -224,7 +229,7 @@ describe('every reason reads well in every language', () => {
     it(lang, () => {
       setLanguage(lang);
       for (const reason of reasons) {
-        const text = reasonText(reason);
+        const text = reasonText(reason, 'white');
         const label = `${lang} ${reason.id} ${reason.mateIn ?? ''}`;
         expect(text, label).not.toMatch(/\{\{|undefined|NaN/);
         expect(text.startsWith(text.charAt(0).toUpperCase()), label).toBe(true);
@@ -235,32 +240,53 @@ describe('every reason reads well in every language', () => {
 
   it('uses the singular for a mate in one', () => {
     setLanguage('en');
-    expect(reasonText({ id: 'missed_mate', mateIn: 1 })).toBe('You missed a checkmate in 1 move.');
-    expect(reasonText({ id: 'missed_mate', mateIn: 2 })).toBe('You missed a checkmate in 2 moves.');
+    expect(reasonText({ id: 'missed_mate', mateIn: 1 }, 'white')).toBe(
+      'You missed a checkmate in 1 move.',
+    );
+    expect(reasonText({ id: 'missed_mate', mateIn: 2 }, 'white')).toBe(
+      'You missed a checkmate in 2 moves.',
+    );
     setLanguage('de');
-    expect(reasonText({ id: 'missed_mate', mateIn: 1 })).toBe(
+    expect(reasonText({ id: 'missed_mate', mateIn: 1 }, 'white')).toBe(
       'Du hast ein Matt in 1 Zug verpasst.',
     );
-    expect(reasonText({ id: 'missed_mate', mateIn: 3 })).toBe(
+    expect(reasonText({ id: 'missed_mate', mateIn: 3 }, 'white')).toBe(
       'Du hast ein Matt in 3 Zügen verpasst.',
     );
   });
 
-  it('declines German piece names', () => {
+  it('declines German piece names and names the colour', () => {
     setLanguage('de');
-    expect(reasonText({ id: 'bad_trade', square: 'd5', gave: 'Q', got: 'N' })).toBe(
-      'Schlechter Tausch: Die Dame wird auf d5 geschlagen und du bekommst nur einen Springer zurück.',
+    expect(reasonText({ id: 'bad_trade', square: 'd5', gave: 'Q', got: 'N' }, 'white')).toBe(
+      'Schlechter Tausch: Die weiße Dame wird auf D5 geschlagen und du bekommst nur einen schwarzen Springer zurück.',
     );
-    expect(
-      reasonText({
-        id: 'pin',
-        piece: 'N',
-        square: 'e7',
-        by: on('R', 'e1'),
-        targets: [on('K', 'e8')],
-      }),
-    ).toBe(
-      'Der Springer auf e7 ist von dem Turm auf e1 an den König auf e8 gefesselt und kann nicht wegziehen.',
+    const pin: Reason = {
+      id: 'pin',
+      piece: 'N',
+      square: 'e7',
+      by: on('R', 'e1'),
+      targets: [on('K', 'e8')],
+    };
+    expect(reasonText(pin, 'white')).toBe(
+      'Der weiße Springer auf E7 ist von dem schwarzen Turm auf E1 an den weißen König auf E8 gefesselt und kann nicht wegziehen.',
     );
+    expect(reasonText(pin, 'black')).toBe(
+      'Der schwarze Springer auf E7 ist von dem weißen Turm auf E1 an den schwarzen König auf E8 gefesselt und kann nicht wegziehen.',
+    );
+  });
+
+  it('names the colour in every language, following who owns the piece', () => {
+    const hanging: Reason = { id: 'hanging_piece', piece: 'P', square: 'e3' };
+    expect(reasonText(hanging, 'white')).toBe('Tốt trắng ở E3 không còn được bảo vệ.');
+    expect(reasonText(hanging, 'black')).toBe('Tốt đen ở E3 không còn được bảo vệ.');
+    setLanguage('en');
+    expect(reasonText(hanging, 'black')).toBe('Your black pawn on E3 is no longer protected.');
+    // A missed capture is about the opponent's piece.
+    const missed: Reason = { id: 'missed_capture', piece: 'N', square: 'c6' };
+    expect(reasonText(missed, 'white')).toBe(
+      'You missed a chance to capture the black knight on C6.',
+    );
+    setLanguage('vi');
+    expect(reasonText(missed, 'white')).toBe('Bạn đã bỏ lỡ cơ hội ăn mã đen ở C6.');
   });
 });

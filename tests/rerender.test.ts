@@ -36,18 +36,18 @@ describe('stored analysis is redrawn in the new language', () => {
     const card = document.createElement('div');
     renderNoteCard(card, analysis, 'none');
     expect(card.textContent).toContain('Sai lầm nghiêm trọng');
-    expect(card.textContent).toContain('Mã ở f3 không còn được bảo vệ.');
+    expect(card.textContent).toContain('Mã trắng ở F3 không còn được bảo vệ.');
 
     setLanguage('en');
     renderNoteCard(card, analysis, 'none');
     expect(card.textContent).toContain('Blunder');
-    expect(card.textContent).toContain('Your knight on f3 is no longer protected.');
+    expect(card.textContent).toContain('Your white knight on F3 is no longer protected.');
     expect(card.textContent).not.toContain('Mã');
 
     setLanguage('de');
     renderNoteCard(card, analysis, 'none');
     expect(card.textContent).toContain('Grober Fehler');
-    expect(card.textContent).toContain('Der Springer auf f3 ist nicht mehr gedeckt.');
+    expect(card.textContent).toContain('Der weiße Springer auf F3 ist nicht mehr gedeckt.');
     expect(card.textContent).toContain('Besser war: Le2.');
   });
 
