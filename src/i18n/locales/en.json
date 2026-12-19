@@ -28,7 +28,12 @@
   },
   "controls": {
     "undo": "Take back",
-    "flip": "Flip board"
+    "flip": "Flip board",
+    "back": "◀ Back",
+    "next": "Next ▶",
+    "backTitle": "Look at the previous move (does not change the game)",
+    "nextTitle": "Look at the next move (does not change the game)",
+    "undoTitle": "Take back your move and the engine’s reply"
   },
   "side": {
     "notes": "Feedback",
@@ -40,7 +45,8 @@
     "thinking": "The computer is thinking…",
     "yourTurn": "Your turn",
     "yourTurnCheck": "Your turn (you are in check)",
-    "engineError": "The engine could not run: {{error}}. Press \"New game\" to try again."
+    "engineError": "The engine could not run: {{error}}. Press \"New game\" to try again.",
+    "reviewing": "Reviewing after move {{ply}}/{{total}}. Press Next ▶ to return to the game."
   },
   "result": {
     "draw": "Draw: {{how}}",
@@ -194,7 +200,8 @@
     "importPgn": "Import PGN",
     "backup": "Backup",
     "summary": "Game summary",
-    "about": "About"
+    "about": "About",
+    "menu": "Menu"
   },
   "import": {
     "title": "Import a game from PGN",

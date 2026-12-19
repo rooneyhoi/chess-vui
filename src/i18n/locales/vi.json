@@ -28,7 +28,12 @@
   },
   "controls": {
     "undo": "Đi lại",
-    "flip": "Lật bàn"
+    "flip": "Lật bàn",
+    "back": "◀ Lùi",
+    "next": "Tiến ▶",
+    "backTitle": "Xem lại nước trước (không đổi ván)",
+    "nextTitle": "Xem nước sau (không đổi ván)",
+    "undoTitle": "Đi lại: xoá nước của bạn và nước đáp của máy"
   },
   "side": {
     "notes": "Nhận xét",
@@ -40,7 +45,8 @@
     "thinking": "Máy đang nghĩ…",
     "yourTurn": "Đến lượt bạn",
     "yourTurnCheck": "Đến lượt bạn (đang bị chiếu)",
-    "engineError": "Không chạy được engine: {{error}}. Bấm \"Ván mới\" để thử lại."
+    "engineError": "Không chạy được engine: {{error}}. Bấm \"Ván mới\" để thử lại.",
+    "reviewing": "Đang xem lại sau nước {{ply}}/{{total}}. Bấm Tiến ▶ để quay về ván."
   },
   "result": {
     "draw": "Hòa: {{how}}",
@@ -189,7 +195,8 @@
     "importPgn": "Nhập PGN",
     "backup": "Sao lưu",
     "summary": "Tổng kết ván",
-    "about": "Giới thiệu"
+    "about": "Giới thiệu",
+    "menu": "Menu"
   },
   "import": {
     "title": "Nhập ván từ PGN",

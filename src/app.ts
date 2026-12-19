@@ -55,6 +55,48 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   const upperFirst = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
   root.innerHTML = `
     <main class="layout">
+      <header class="settings">
+        <label class="check"><input type="checkbox" id="evalbar-toggle" /><span data-i18n="settings.evalBar"></span></label>
+        <label><span data-i18n="settings.language"></span>
+          <select id="lang">
+            ${LANGUAGES.map((l) => `<option value="${l}">${LANGUAGE_NAMES[l]}</option>`).join('')}
+          </select>
+        </label>
+        <label><span data-i18n="settings.notation"></span>
+          <select id="notation">
+            ${NOTATIONS.map((n) => `<option value="${n}" data-i18n="settings.notation${upperFirst(n)}"></option>`).join('')}
+          </select>
+        </label>
+        <details class="menu" id="menu">
+          <summary data-i18n="tools.menu"></summary>
+          <div class="menu-list">
+            <button type="button" id="tool-summary" data-i18n="tools.summary"></button>
+            <button type="button" id="tool-export" data-i18n="tools.exportPgn"></button>
+            <button type="button" id="tool-import" data-i18n="tools.importPgn"></button>
+            <button type="button" id="tool-backup" data-i18n="tools.backup"></button>
+            <button type="button" id="tool-about" data-i18n="tools.about"></button>
+          </div>
+        </details>
+        <button type="button" class="backup-reminder" id="backup-reminder" data-i18n="backup.reminder" hidden></button>
+      </header>
+      <form class="setup" id="setup">
+        <label><span data-i18n="setup.level"></span>
+          <select id="level">
+            ${ENGINE_LEVELS.map(
+              (l) =>
+                `<option value="${l.id}" data-level="${l.id}"${l.id === DEFAULT_LEVEL_ID ? ' selected' : ''}></option>`,
+            ).join('')}
+          </select>
+        </label>
+        <label><span data-i18n="setup.color"></span>
+          <select id="color">
+            <option value="white" data-i18n="setup.white"></option>
+            <option value="black" data-i18n="setup.black"></option>
+            <option value="random" data-i18n="setup.random"></option>
+          </select>
+        </label>
+        <button type="submit" data-i18n="setup.newGame"></button>
+      </form>
       <div class="board-col">
         <div class="board-frame">
           <div id="eval-bar"></div>
@@ -63,51 +105,14 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
           <div class="file-labels" id="file-labels" aria-hidden="true"></div>
         </div>
         <p class="status" id="status" role="status"></p>
+        <div class="controls">
+          <button type="button" id="back" data-i18n="controls.back" data-i18n-title="controls.backTitle"></button>
+          <button type="button" id="undo" data-i18n="controls.undo" data-i18n-title="controls.undoTitle"></button>
+          <button type="button" id="flip" data-i18n="controls.flip"></button>
+          <button type="button" id="next" data-i18n="controls.next" data-i18n-title="controls.nextTitle"></button>
+        </div>
       </div>
       <div class="side">
-        <div class="settings">
-          <label class="check"><input type="checkbox" id="evalbar-toggle" /><span data-i18n="settings.evalBar"></span></label>
-          <label><span data-i18n="settings.language"></span>
-            <select id="lang">
-              ${LANGUAGES.map((l) => `<option value="${l}">${LANGUAGE_NAMES[l]}</option>`).join('')}
-            </select>
-          </label>
-          <label><span data-i18n="settings.notation"></span>
-            <select id="notation">
-              ${NOTATIONS.map((n) => `<option value="${n}" data-i18n="settings.notation${upperFirst(n)}"></option>`).join('')}
-            </select>
-          </label>
-        </div>
-        <form class="setup" id="setup">
-          <label><span data-i18n="setup.level"></span>
-            <select id="level">
-              ${ENGINE_LEVELS.map(
-                (l) =>
-                  `<option value="${l.id}" data-level="${l.id}"${l.id === DEFAULT_LEVEL_ID ? ' selected' : ''}></option>`,
-              ).join('')}
-            </select>
-          </label>
-          <label><span data-i18n="setup.color"></span>
-            <select id="color">
-              <option value="white" data-i18n="setup.white"></option>
-              <option value="black" data-i18n="setup.black"></option>
-              <option value="random" data-i18n="setup.random"></option>
-            </select>
-          </label>
-          <button type="submit" data-i18n="setup.newGame"></button>
-        </form>
-        <div class="controls">
-          <button type="button" id="undo" data-i18n="controls.undo"></button>
-          <button type="button" id="flip" data-i18n="controls.flip"></button>
-        </div>
-        <div class="tools">
-          <button type="button" id="tool-summary" data-i18n="tools.summary"></button>
-          <button type="button" id="tool-export" data-i18n="tools.exportPgn"></button>
-          <button type="button" id="tool-import" data-i18n="tools.importPgn"></button>
-          <button type="button" id="tool-backup" data-i18n="tools.backup"></button>
-          <button type="button" id="tool-about" data-i18n="tools.about"></button>
-        </div>
-        <button type="button" class="backup-reminder" id="backup-reminder" data-i18n="backup.reminder" hidden></button>
         <section class="hint-panel" id="hint-panel" data-i18n-aria="hint.title"></section>
         <aside class="side-panel" id="notes" data-i18n-aria="side.notes">
           <div class="note-card" id="note-card" role="status" aria-live="polite"></div>
@@ -134,11 +139,16 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   const frameEl = q('.board-frame');
   const reminderEl = q<HTMLButtonElement>('#backup-reminder');
   const exportEl = q<HTMLButtonElement>('#tool-export');
+  const backEl = q<HTMLButtonElement>('#back');
+  const nextEl = q<HTMLButtonElement>('#next');
+  const menuEl = q<HTMLDetailsElement>('#menu');
 
   let game = new ChessGame();
   let playerColor: Color = 'white';
   let levelId = DEFAULT_LEVEL_ID;
   let thinking = false;
+  /** Half-move being looked at while reviewing; null means the live position. */
+  let viewPly: number | null = null;
   let gameId = newId();
   let gameStarted = new Date();
   let gameImported = false;
@@ -318,7 +328,9 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
     labels: { ranks: q('#rank-labels'), files: q('#file-labels') },
     onMove: (from: Square, to: Square, promotion?: PromotionPiece) => {
       const played =
-        thinking || game.turn() !== playerColor ? null : game.play(from, to, promotion);
+        viewPly !== null || thinking || game.turn() !== playerColor
+          ? null
+          : game.play(from, to, promotion);
       if (!played) {
         refresh(); // not allowed right now: snap the piece back
         return;
@@ -334,17 +346,39 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   const hints = new HintPanel(q('#hint-panel'), board, hintSource);
 
   function playerToMove(): boolean {
-    return !game.status().over && !thinking && game.turn() === playerColor;
+    return viewPly === null && !game.status().over && !thinking && game.turn() === playerColor;
+  }
+
+  /** The position on the board: the live one, or an earlier one while reviewing. */
+  function shownFen(): string {
+    if (viewPly === null) return game.fen();
+    if (viewPly === 0) return new ChessGame(game.startFen()).fen();
+    return game.history()[viewPly - 1]?.fenAfter ?? game.fen();
   }
 
   function refresh(): void {
-    board.sync(game, { movableColor: playerToMove() ? playerColor : null });
+    // The game only grows or is undone; a review position past its end means "live again".
+    if (viewPly !== null && viewPly >= game.ply()) viewPly = null;
+    if (viewPly === null) {
+      board.sync(game, { movableColor: playerToMove() ? playerColor : null });
+    } else {
+      board.view(shownFen(), viewPly > 0 ? game.history()[viewPly - 1] : undefined);
+    }
     renderStatus();
     renderMoves();
     renderNotes();
     updateEvalBar();
-    hints.update(game.fen(), playerToMove());
+    hints.update(shownFen(), playerToMove());
     exportEl.disabled = game.ply() === 0;
+    backEl.disabled = (viewPly ?? game.ply()) === 0;
+    nextEl.disabled = viewPly === null;
+  }
+
+  /** Looks at an earlier (or later) position without changing the game. */
+  function stepView(delta: number): void {
+    const next = Math.min(game.ply(), Math.max(0, (viewPly ?? game.ply()) + delta));
+    viewPly = next >= game.ply() ? null : next;
+    refresh();
   }
 
   /** Opens the summary once when a game ends, after a short pause so the final board is seen. */
@@ -359,20 +393,22 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
 
   /** Asks the analyzer for the current position (usually already cached or in progress). */
   function updateEvalBar(): void {
-    const fen = game.fen();
-    const turn = game.turn();
+    const fen = shownFen();
+    const turn: Color = fen.split(' ')[1] === 'b' ? 'black' : 'white';
     const token = generation;
     void loadAnalyzer()
       .then((a) => a.evaluate(fen))
       .then((result) => {
-        if (token === generation && fen === game.fen()) evalBar.set(result.score, turn);
+        if (token === generation && fen === shownFen()) evalBar.set(result.score, turn);
       })
       .catch(() => undefined);
   }
 
   function renderStatus(): void {
     const status = game.status();
-    if (status.over) {
+    if (viewPly !== null) {
+      statusEl.textContent = t('status.reviewing', { ply: viewPly, total: game.ply() });
+    } else if (status.over) {
       statusEl.textContent = resultText(status);
     } else if (engineError && game.turn() !== playerColor) {
       statusEl.textContent = t('status.engineError', { error: engineError });
@@ -457,6 +493,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
     // A game left before the first move is not worth keeping.
     if (game.ply() === 0 && !gameImported) queueWrite(() => repo.deleteGame(gameId));
     resetEngineWork();
+    viewPly = null;
     game = next.game;
     gameId = next.id;
     gameStarted = next.started;
@@ -534,6 +571,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
 
   function undo(): void {
     if (game.ply() === 0) return;
+    viewPly = null;
     resetEngineWork();
     // Take back until it is the player's turn again (their move and the engine's reply).
     do {
@@ -559,6 +597,25 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   levelEl.addEventListener('change', saveForm);
   colorEl.addEventListener('change', saveForm);
   q('#undo').addEventListener('click', undo);
+  backEl.addEventListener('click', () => stepView(-1));
+  nextEl.addEventListener('click', () => stepView(1));
+  document.addEventListener('keydown', (event) => {
+    const target = event.target as HTMLElement | null;
+    if (document.querySelector('dialog[open]') || target?.closest('input, select, textarea'))
+      return;
+    if (event.key === 'ArrowLeft') stepView(-1);
+    else if (event.key === 'ArrowRight') stepView(1);
+  });
+  // The menu closes after a choice, on Escape and on a click anywhere else.
+  menuEl.addEventListener('click', (event) => {
+    if ((event.target as HTMLElement).closest('button')) menuEl.open = false;
+  });
+  document.addEventListener('click', (event) => {
+    if (menuEl.open && !menuEl.contains(event.target as Node)) menuEl.open = false;
+  });
+  menuEl.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') menuEl.open = false;
+  });
   q('#tool-summary').addEventListener('click', () => summary.open());
   exportEl.addEventListener('click', () => {
     const day = gameStarted.toISOString().slice(0, 10);
@@ -581,6 +638,9 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   function applyTexts(): void {
     for (const el of root.querySelectorAll<HTMLElement>('[data-i18n]')) {
       el.textContent = t(el.dataset.i18n ?? '');
+    }
+    for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-title]')) {
+      el.title = t(el.dataset.i18nTitle ?? '');
     }
     for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-aria]')) {
       el.setAttribute('aria-label', t(el.dataset.i18nAria ?? ''));

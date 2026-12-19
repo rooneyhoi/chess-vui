@@ -2,8 +2,8 @@ import { Chessground } from '@lichess-org/chessground';
 import type { Api } from '@lichess-org/chessground/api';
 import type { DrawShape } from '@lichess-org/chessground/draw';
 import type { Key } from '@lichess-org/chessground/types';
-import type { ChessGame } from '../core/game';
-import type { Color, PromotionPiece, Square } from '../core/types';
+import { ChessGame } from '../core/game';
+import type { Color, PlayedMove, PromotionPiece, Square } from '../core/types';
 import { t } from '../i18n';
 
 export interface BoardOptions {
@@ -64,7 +64,11 @@ export class BoardView {
     const board = this.host.querySelector('cg-board');
     if (!frame || !board || typeof ResizeObserver === 'undefined') return null;
     const measure = (): void => {
-      frame.style.setProperty('--board-px', `${board.getBoundingClientRect().width}px`);
+      const width = board.getBoundingClientRect().width;
+      // Without a real measurement the CSS falls back to stretching bar and labels to the cell.
+      if (width > 0) frame.style.setProperty('--board-px', `${width}px`);
+      else frame.style.removeProperty('--board-px');
+      frame.classList.toggle('measured', width > 0);
     };
     const observer = new ResizeObserver(measure);
     observer.observe(this.host);
@@ -98,6 +102,19 @@ export class BoardView {
             },
           }
         : {}),
+    });
+  }
+
+  /** Shows an earlier position read-only (review). `sync()` brings the live game back. */
+  view(fen: string, last?: PlayedMove): void {
+    this.closePromotion();
+    this.cg.stop();
+    const probe = new ChessGame(fen);
+    this.cg.set({
+      fen,
+      turnColor: probe.turn(),
+      check: probe.status().check,
+      lastMove: last ? [last.from as Key, last.to as Key] : [],
     });
   }
 

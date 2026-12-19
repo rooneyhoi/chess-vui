@@ -28,7 +28,12 @@
   },
   "controls": {
     "undo": "Zug zurück",
-    "flip": "Brett drehen"
+    "flip": "Brett drehen",
+    "back": "◀ Zurück",
+    "next": "Weiter ▶",
+    "backTitle": "Vorherigen Zug ansehen (ändert die Partie nicht)",
+    "nextTitle": "Nächsten Zug ansehen (ändert die Partie nicht)",
+    "undoTitle": "Deinen Zug und die Antwort der Engine zurücknehmen"
   },
   "side": {
     "notes": "Rückmeldung",
@@ -40,7 +45,8 @@
     "thinking": "Der Computer denkt nach…",
     "yourTurn": "Du bist am Zug",
     "yourTurnCheck": "Du bist am Zug (du stehst im Schach)",
-    "engineError": "Die Engine konnte nicht gestartet werden: {{error}}. Klicke auf \"Neue Partie\", um es erneut zu versuchen."
+    "engineError": "Die Engine konnte nicht gestartet werden: {{error}}. Klicke auf \"Neue Partie\", um es erneut zu versuchen.",
+    "reviewing": "Ansicht nach Zug {{ply}}/{{total}}. Mit Weiter ▶ zurück zur Partie."
   },
   "result": {
     "draw": "Remis: {{how}}",
@@ -268,7 +274,8 @@
     "importPgn": "PGN importieren",
     "backup": "Sicherung",
     "summary": "Partieübersicht",
-    "about": "Über"
+    "about": "Über",
+    "menu": "Menü"
   },
   "import": {
     "title": "Partie aus PGN importieren",

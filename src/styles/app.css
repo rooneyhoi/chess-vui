@@ -25,43 +25,30 @@ body {
   overscroll-behavior: none;
 }
 
-/* Mobile first: one column, notes below the board. */
+/*
+ * Rows, top to bottom: settings (and the menu), new-game setup, then the board with its buttons and,
+ * on wide screens, the hint panel and notes in a column beside it. On narrow screens everything
+ * is one column in the same order.
+ */
 .layout {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   max-width: 1240px;
   margin: 0 auto;
   padding: 8px max(8px, env(safe-area-inset-right)) 16px max(8px, env(safe-area-inset-left));
 }
 
-/* Narrow screens: one column in the order settings, new game, board, status, buttons, notes. */
 .board-col,
 .side {
-  display: contents;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
 }
 
-.settings {
-  order: 1;
-}
-.setup {
-  order: 2;
-}
-.board-frame {
-  order: 3;
-}
-.status {
-  order: 4;
-}
-.controls,
-.tools,
-.backup-reminder {
-  order: 5;
-}
-.hint-panel {
-  order: 6;
-}
-.side-panel {
-  order: 7;
+.side {
+  gap: 12px;
 }
 
 /* The board with the advantage bar on its left, rank numbers beside it and file letters below. */
@@ -81,16 +68,25 @@ body {
 #eval-bar {
   grid-column: 1;
   grid-row: 1;
+  align-self: stretch; /* until BoardView has measured the board (see .measured) */
+}
+
+.board-frame.measured #eval-bar,
+.board-frame.measured .rank-labels {
   align-self: start;
-  height: var(--board-px, 100%);
+  height: var(--board-px);
+}
+
+.board-frame.measured .file-labels {
+  justify-self: start;
+  width: var(--board-px);
 }
 
 /* Same height as the drawn board (see BoardView.trackBoardSize). */
 .rank-labels {
   grid-column: 2;
   grid-row: 1;
-  align-self: start;
-  height: var(--board-px, 100%);
+  align-self: stretch;
   display: grid;
   grid-template-rows: repeat(8, 1fr);
 }
@@ -98,8 +94,6 @@ body {
 .file-labels {
   grid-column: 3;
   grid-row: 2;
-  justify-self: start;
-  width: var(--board-px, 100%);
   display: grid;
   grid-template-columns: repeat(8, 1fr);
 }
@@ -300,7 +294,7 @@ button:focus-visible {
   overflow-y: auto;
 }
 
-/* Wide screens: notes sit beside the board. */
+/* Wide screens: the board on the left, hint and notes on the right. */
 @media (min-width: 1100px) {
   .layout {
     grid-template-columns: minmax(0, 800px) minmax(300px, 1fr);
@@ -308,32 +302,22 @@ button:focus-visible {
     padding-top: 16px;
   }
 
-  /* The board gets the whole left column; everything else is on the right. */
-  .board-col,
-  .side {
-    display: grid;
-    gap: 8px;
-    align-content: start;
-    min-width: 0;
-  }
-
-  .side {
-    gap: 12px;
+  .settings,
+  .setup {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
   }
 
   .board-frame {
-    --board-max: min(720px, 100dvh - 110px);
+    --board-max: max(400px, min(720px, 100dvh - 290px));
   }
 
-  .settings,
-  .setup,
-  .controls,
-  .tools {
+  .controls {
     justify-content: flex-start;
   }
 
   .move-list {
-    max-height: 60dvh;
+    max-height: 50dvh;
   }
 }
 
@@ -449,15 +433,79 @@ button:focus-visible {
   cursor: help;
 }
 
-.tools {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-  flex-wrap: wrap;
+/* Dropdown menu in the top row (summary, PGN, backup, about). */
+.menu {
+  position: relative;
 }
 
-.tools button {
-  font-size: 0.85rem;
+.menu > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 16px;
+  list-style: none;
+  cursor: pointer;
+  background: var(--panel);
+  border: 1px solid #4a4743;
+  border-radius: 8px;
+}
+
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu > summary::before {
+  content: '☰';
+}
+
+.menu[open] > summary,
+.menu > summary:hover {
+  border-color: var(--accent);
+}
+
+.menu-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  min-width: 200px;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid #4a4743;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+.menu-list button {
+  text-align: left;
+  border-color: transparent;
+}
+
+.menu-list button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.menu-list button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 599px) {
+  .settings {
+    position: relative;
+  }
+
+  .menu {
+    position: static;
+  }
+
+  .menu-list {
+    left: 0;
+    right: 0;
+  }
 }
 
 .backup-reminder {
