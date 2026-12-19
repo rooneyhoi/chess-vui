@@ -18,50 +18,49 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
   version: string;
 };
 
-export default defineConfig(({ command }) => ({
+export default defineConfig({
   worker: { format: 'es' },
   build: { target: 'es2022' },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __COMMIT__: JSON.stringify(commitHash()),
   },
-  plugins:
-    command === 'build'
-      ? [
-          VitePWA({
-            registerType: 'autoUpdate',
-            includeAssets: ['favicon.svg'],
-            manifest: {
-              name: 'Chess Vui',
-              short_name: 'Chess Vui',
-              description: 'Learn chess: play the engine, every move graded and explained.',
-              theme_color: '#262421',
-              background_color: '#262421',
-              display: 'standalone',
-              start_url: '/',
-              scope: '/',
-              icons: [
-                { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-                { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-                {
-                  src: 'icon-maskable-512.png',
-                  sizes: '512x512',
-                  type: 'image/png',
-                  purpose: 'maskable',
-                },
-              ],
-            },
-            workbox: {
-              // The engine (WebAssembly, about 2 MB) must be cached for offline play.
-              globPatterns: ['**/*.{js,css,html,svg,png,wasm,webmanifest}'],
-              maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
-              navigateFallback: 'index.html',
-            },
-          }),
-        ]
-      : [],
+  plugins: [
+    VitePWA({
+      registerType: 'autoUpdate',
+      // No service worker in `npm run dev`; the plugin still provides the virtual module.
+      devOptions: { enabled: false },
+      includeAssets: ['favicon.svg'],
+      manifest: {
+        name: 'Chess Vui',
+        short_name: 'Chess Vui',
+        description: 'Learn chess: play the engine, every move graded and explained.',
+        theme_color: '#262421',
+        background_color: '#262421',
+        display: 'standalone',
+        start_url: '/',
+        scope: '/',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: 'icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+      },
+      workbox: {
+        // The engine (WebAssembly, about 2 MB) must be cached for offline play.
+        globPatterns: ['**/*.{js,css,html,svg,png,wasm,webmanifest}'],
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+        navigateFallback: 'index.html',
+      },
+    }),
+  ],
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
   },
-}));
+});
