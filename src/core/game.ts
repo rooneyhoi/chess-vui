@@ -66,6 +66,23 @@ export class ChessGame {
     return this.chess.pgn();
   }
 
+  /** PGN tag pairs of a loaded game (Event, White, Result, ...); empty for a game played here. */
+  headers(): Record<string, string> {
+    const result: Record<string, string> = {};
+    for (const [key, value] of Object.entries(this.chess.header())) {
+      if (typeof value === 'string') result[key] = value;
+    }
+    return result;
+  }
+
+  /** PGN with the given tag pairs added on top of the game's own (the game is not modified). */
+  pgnWithHeaders(headers: Record<string, string>): string {
+    const copy = new Chess();
+    copy.loadPgn(this.chess.pgn());
+    for (const [key, value] of Object.entries(headers)) copy.setHeader(key, value);
+    return copy.pgn();
+  }
+
   turn(): Color {
     return colorOf(this.chess.turn());
   }

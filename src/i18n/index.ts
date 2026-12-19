@@ -109,7 +109,8 @@ export function detectLanguage(preferred: readonly string[]): Language {
   return DEFAULT_LANGUAGE;
 }
 
-// Kept in localStorage for now; milestone M8 moves it into the stored profile.
+// Settings stay in localStorage: they are needed synchronously at start-up, before IndexedDB opens.
+// They are copied into JSON backups (storage/backup.ts) and restored through applySettings().
 const STORAGE_KEY = 'chess-vui.settings';
 
 function saveSettings(): void {
@@ -140,4 +141,29 @@ export function initSettings(): void {
   }
   void i18next.changeLanguage(language);
   if (typeof document !== 'undefined') document.documentElement.lang = language;
+}
+
+export interface SettingsData {
+  language?: string;
+  notation?: string;
+  evalBar?: boolean;
+}
+
+/** The current choices, for a backup. */
+export function currentSettings(): SettingsData {
+  return { language: currentLanguage(), notation, evalBar: evalBarShown };
+}
+
+/** Applies choices read from a backup; unknown or missing values are ignored. */
+export function applySettings(data: SettingsData): void {
+  if (typeof data.evalBar === 'boolean') evalBarShown = data.evalBar;
+  if (NOTATIONS.includes(data.notation as NotationSetting)) {
+    notation = data.notation as NotationSetting;
+  }
+  if (isLanguage(data.language) && data.language !== currentLanguage()) {
+    void i18next.changeLanguage(data.language);
+    if (typeof document !== 'undefined') document.documentElement.lang = data.language;
+  }
+  saveSettings();
+  notify();
 }

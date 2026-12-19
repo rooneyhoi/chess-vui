@@ -258,5 +258,82 @@
   "move": {
     "check": "Schach",
     "mate": "Schachmatt"
+  },
+  "common": {
+    "close": "Schließen",
+    "cancel": "Abbrechen"
+  },
+  "tools": {
+    "exportPgn": "PGN exportieren",
+    "importPgn": "PGN importieren",
+    "backup": "Sicherung",
+    "summary": "Partieübersicht",
+    "about": "Über"
+  },
+  "import": {
+    "title": "Partie aus PGN importieren",
+    "help": "Wähle eine .pgn-Datei oder füge den PGN-Text unten ein. Es wird nur die erste Partie gelesen; Kommentare und Varianten werden ignoriert. Ist die Partie nicht beendet, spielt die Engine in der gewählten Stufe weiter.",
+    "file": "PGN-Datei",
+    "text": "Oder PGN einfügen",
+    "color": "Du spielst",
+    "load": "Partie importieren",
+    "error": {
+      "empty": "Es ist noch kein PGN-Text vorhanden.",
+      "invalid": "Das PGN konnte nicht gelesen werden: {{detail}}",
+      "no_moves": "Dieses PGN enthält keine Züge."
+    }
+  },
+  "backup": {
+    "title": "Sichern und wiederherstellen",
+    "warning": "Deine Daten liegen nur in diesem Browser. Wenn du Browserdaten löschst oder die App deinstallierst, gehen die gespeicherten Partien verloren. Lade deshalb ab und zu eine Sicherungsdatei herunter.",
+    "notPersistent": "Der Browser blockiert den lokalen Speicher (privater Modus?): Die Partie geht beim Neuladen verloren.",
+    "stored_one": "{{count}} Partie gespeichert.",
+    "stored_other": "{{count}} Partien gespeichert.",
+    "last": "Letzte Sicherung: {{date}}.",
+    "never": "Du hast noch keine Sicherung erstellt.",
+    "export": "Sicherungsdatei herunterladen (.json)",
+    "restore": "Aus Datei wiederherstellen…",
+    "restored_one": "{{count}} Partie wiederhergestellt.",
+    "restored_other": "{{count}} Partien wiederhergestellt.",
+    "reminder": "Die letzte Sicherung liegt schon länger zurück.",
+    "error": {
+      "not_json": "Diese Datei ist kein JSON.",
+      "wrong_app": "Das ist keine Chess-Vui-Sicherung.",
+      "newer_version": "Die Sicherung stammt aus einer neueren Version; bitte aktualisiere die App.",
+      "malformed": "Die Sicherungsdatei ist unvollständig oder beschädigt."
+    }
+  },
+  "summary": {
+    "title": "Partieübersicht",
+    "inProgress": "Die Partie ist noch nicht beendet.",
+    "counts_one": "{{count}} deiner Züge bewertet",
+    "counts_other": "{{count}} deiner Züge bewertet",
+    "pending_one": "{{count}} Zug wird noch bewertet…",
+    "pending_other": "{{count}} Züge werden noch bewertet…",
+    "failed_one": "{{count}} Zug konnte nicht bewertet werden.",
+    "failed_other": "{{count}} Züge konnten nicht bewertet werden.",
+    "noMoves": "Du hast noch keinen Zug gespielt.",
+    "noMistakes": "Kein Zug fällt als Fehler auf. Gut gespielt!",
+    "worst": "Deine größten Fehler: Finde den richtigen Zug",
+    "puzzle": "Aufgabe {{n}}/{{total}}",
+    "task": "Bei Zug {{number}} hast du {{played}} gespielt ({{delta}}). Finde einen besseren Zug.",
+    "correct": "Richtig! {{move}} ist der beste Zug.",
+    "wrong": "Das ist nicht der beste Zug. Versuch es noch einmal.",
+    "samePlayed": "Das ist der Zug, den du gespielt hast. Versuch einen anderen.",
+    "retry": "Noch einmal",
+    "showAnswer": "Lösung zeigen",
+    "prev": "Zurück",
+    "next": "Weiter"
+  },
+  "about": {
+    "title": "Über Chess Vui",
+    "description": "Chess Vui ist eine App zum Schachlernen: Du spielst gegen die Engine, und jeder deiner Züge wird in deiner Sprache bewertet und erklärt.",
+    "version": "Version {{version}} (Commit {{commit}})",
+    "source": "Quellcode der laufenden Version",
+    "license": "Freie Software unter der Lizenz GPL-3.0-only: Du darfst sie nach den Bedingungen der Lizenz nutzen, ändern und weitergeben.",
+    "licenseLink": "Text der GPL-3.0-Lizenz",
+    "credits": "Danksagung",
+    "translations": "Die englischen und deutschen Texte stammen von Claude und warten auf die Durchsicht durch Muttersprachler.",
+    "privacy": "Alle Daten bleiben auf deinem Gerät; die App sendet nichts an einen Server."
   }
 }

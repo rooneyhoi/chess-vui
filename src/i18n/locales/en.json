@@ -184,5 +184,82 @@
   "move": {
     "check": "Check",
     "mate": "Checkmate"
+  },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel"
+  },
+  "tools": {
+    "exportPgn": "Export PGN",
+    "importPgn": "Import PGN",
+    "backup": "Backup",
+    "summary": "Game summary",
+    "about": "About"
+  },
+  "import": {
+    "title": "Import a game from PGN",
+    "help": "Choose a .pgn file or paste the PGN text below. Only the first game is read; comments and side lines are ignored. If the game is not over, the engine plays on at the level selected.",
+    "file": "PGN file",
+    "text": "Or paste PGN",
+    "color": "You play",
+    "load": "Import game",
+    "error": {
+      "empty": "There is no PGN text yet.",
+      "invalid": "The PGN could not be read: {{detail}}",
+      "no_moves": "This PGN has no moves."
+    }
+  },
+  "backup": {
+    "title": "Backup and restore",
+    "warning": "Your data lives only in this browser. Clearing browsing data or uninstalling the app deletes the saved games, so download a backup file now and then.",
+    "notPersistent": "The browser is blocking local storage (private mode?): the game is lost when the page reloads.",
+    "stored_one": "{{count}} game stored.",
+    "stored_other": "{{count}} games stored.",
+    "last": "Last backup: {{date}}.",
+    "never": "You have not made a backup yet.",
+    "export": "Download backup file (.json)",
+    "restore": "Restore from file…",
+    "restored_one": "Restored {{count}} game.",
+    "restored_other": "Restored {{count}} games.",
+    "reminder": "It has been a while since your last backup.",
+    "error": {
+      "not_json": "This file is not JSON.",
+      "wrong_app": "This is not a Chess Vui backup file.",
+      "newer_version": "The backup was made by a newer version; please update the app.",
+      "malformed": "The backup file is incomplete or damaged."
+    }
+  },
+  "summary": {
+    "title": "Game summary",
+    "inProgress": "The game is not over yet.",
+    "counts_one": "{{count}} of your moves graded",
+    "counts_other": "{{count}} of your moves graded",
+    "pending_one": "{{count}} move is still being graded…",
+    "pending_other": "{{count}} moves are still being graded…",
+    "failed_one": "{{count}} move could not be graded.",
+    "failed_other": "{{count}} moves could not be graded.",
+    "noMoves": "You have not played a move yet.",
+    "noMistakes": "No move stands out as a mistake. Well played!",
+    "worst": "Your biggest mistakes: try to find the right move",
+    "puzzle": "Puzzle {{n}}/{{total}}",
+    "task": "At move {{number}} you played {{played}} ({{delta}}). Find a better move.",
+    "correct": "Correct! {{move}} is the best move.",
+    "wrong": "That is not the best move. Try again.",
+    "samePlayed": "That is the move you played. Try another one.",
+    "retry": "Try again",
+    "showAnswer": "Show answer",
+    "prev": "Previous",
+    "next": "Next"
+  },
+  "about": {
+    "title": "About",
+    "description": "Chess Vui is a chess-learning app: play against the engine, and every move of yours is graded and explained in your own language.",
+    "version": "Version {{version}} (commit {{commit}})",
+    "source": "Source code of the exact version running",
+    "license": "Free software under the GPL-3.0-only licence: you may use, change and share it under the terms of the licence.",
+    "licenseLink": "GPL-3.0 licence text",
+    "credits": "Credits",
+    "translations": "The English and German texts were written by Claude and are waiting for review by native speakers.",
+    "privacy": "All data stays on your device; the app sends nothing to a server."
   }
 }

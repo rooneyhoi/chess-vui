@@ -179,5 +179,77 @@
   "move": {
     "check": "Chiếu",
     "mate": "Chiếu hết"
+  },
+  "common": {
+    "close": "Đóng",
+    "cancel": "Huỷ"
+  },
+  "tools": {
+    "exportPgn": "Xuất PGN",
+    "importPgn": "Nhập PGN",
+    "backup": "Sao lưu",
+    "summary": "Tổng kết ván",
+    "about": "Giới thiệu"
+  },
+  "import": {
+    "title": "Nhập ván từ PGN",
+    "help": "Chọn tệp .pgn hoặc dán nội dung PGN vào ô bên dưới. Chỉ đọc ván đầu tiên; bình luận và nhánh phụ bị bỏ qua. Nếu ván chưa kết thúc, máy sẽ đánh tiếp ở trình độ đang chọn.",
+    "file": "Tệp PGN",
+    "text": "Hoặc dán PGN",
+    "color": "Bạn cầm quân",
+    "load": "Nhập ván",
+    "error": {
+      "empty": "Chưa có nội dung PGN.",
+      "invalid": "Không đọc được PGN: {{detail}}",
+      "no_moves": "PGN này chưa có nước đi nào."
+    }
+  },
+  "backup": {
+    "title": "Sao lưu và khôi phục",
+    "warning": "Dữ liệu chỉ nằm trong trình duyệt này. Xoá dữ liệu duyệt web hoặc gỡ ứng dụng sẽ làm mất các ván đã lưu, vì vậy hãy tải tệp sao lưu định kỳ.",
+    "notPersistent": "Trình duyệt đang chặn bộ nhớ cục bộ (chế độ riêng tư?): ván sẽ mất khi tải lại trang.",
+    "stored_other": "Đang lưu {{count}} ván.",
+    "last": "Lần sao lưu gần nhất: {{date}}.",
+    "never": "Bạn chưa sao lưu lần nào.",
+    "export": "Tải tệp sao lưu (.json)",
+    "restore": "Khôi phục từ tệp…",
+    "restored_other": "Đã khôi phục {{count}} ván.",
+    "reminder": "Đã lâu chưa sao lưu dữ liệu.",
+    "error": {
+      "not_json": "Tệp này không phải JSON.",
+      "wrong_app": "Đây không phải tệp sao lưu của Chess Vui.",
+      "newer_version": "Tệp sao lưu do phiên bản mới hơn tạo ra; hãy cập nhật ứng dụng.",
+      "malformed": "Tệp sao lưu bị thiếu hoặc hỏng dữ liệu."
+    }
+  },
+  "summary": {
+    "title": "Tổng kết ván",
+    "inProgress": "Ván chưa kết thúc.",
+    "counts_other": "Đã chấm {{count}} nước của bạn",
+    "pending_other": "{{count}} nước đang được chấm…",
+    "failed_other": "{{count}} nước chưa chấm được.",
+    "noMoves": "Chưa có nước nào của bạn để tổng kết.",
+    "noMistakes": "Không có nước nào đáng kể là sai. Chơi rất tốt!",
+    "worst": "Các lỗi nặng nhất của bạn: thử tìm nước đúng",
+    "puzzle": "Câu {{n}}/{{total}}",
+    "task": "Ở nước thứ {{number}} bạn đã đi {{played}} ({{delta}}). Hãy tìm nước tốt hơn.",
+    "correct": "Đúng rồi! {{move}} là nước tốt nhất.",
+    "wrong": "Chưa phải nước tốt nhất. Thử lại nhé.",
+    "samePlayed": "Đó chính là nước bạn đã đi. Thử nước khác.",
+    "retry": "Thử lại",
+    "showAnswer": "Xem đáp án",
+    "prev": "Câu trước",
+    "next": "Câu sau"
+  },
+  "about": {
+    "title": "Giới thiệu",
+    "description": "Chess Vui là ứng dụng học cờ vua: chơi với máy, mỗi nước đi của bạn được chấm điểm và giải thích bằng ngôn ngữ của bạn.",
+    "version": "Phiên bản {{version}} (commit {{commit}})",
+    "source": "Mã nguồn đúng bản đang chạy",
+    "license": "Phần mềm tự do theo giấy phép GPL-3.0-only: bạn được dùng, sửa và chia sẻ lại theo các điều khoản của giấy phép.",
+    "licenseLink": "Văn bản giấy phép GPL-3.0",
+    "credits": "Ghi công",
+    "translations": "Bản dịch tiếng Anh và tiếng Đức do Claude soạn, đang chờ người bản ngữ rà soát.",
+    "privacy": "Mọi dữ liệu nằm trên thiết bị của bạn; ứng dụng không gửi gì lên máy chủ."
   }
 }

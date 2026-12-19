@@ -1,6 +1,7 @@
 import { buildHint } from './analysis/hints';
 import type { MoveAnalysis } from './analysis/types';
 import { ChessGame } from './core/game';
+import { exportPgn, type ImportedGame } from './core/pgn';
 import type { Color, GameStatus, PlayedMove, PromotionPiece, Square } from './core/types';
 import { Analyzer, CancelledError } from './engine/analyzer';
 import { DEFAULT_LEVEL_ID, ENGINE_LEVELS } from './engine/levels';
@@ -21,14 +22,36 @@ import {
   type NotationSetting,
 } from './i18n';
 import { createWorkerTransport } from './engine/transport';
+import { MemoryRepository } from './storage/memory';
+import type { GameRecord, Repository } from './storage/types';
+import { openAbout } from './ui/about';
 import { BoardView } from './ui/board';
+import { openBackupDialog, openImportDialog, reminderDue } from './ui/datadialogs';
+import { downloadFile } from './ui/modal';
+import { SummaryDialog } from './ui/summary';
 import { EvalBar } from './ui/evalbar';
 import { HintPanel, type HintSource } from './ui/hints';
 import { renderMoveList, renderNoteCard } from './ui/notes';
 
 type ColorChoice = Color | 'random';
 
-export function mountApp(root: HTMLElement): void {
+export interface AppOptions {
+  /** Where games are kept. Defaults to memory, so nothing survives a reload. */
+  repo?: Repository;
+  /** False when the repository is only a memory fallback; the backup dialog warns about it. */
+  persistent?: boolean;
+}
+
+function newId(): string {
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/** Builds the page, then resumes the game that was being played when the page was last closed. */
+export async function mountApp(root: HTMLElement, options: AppOptions = {}): Promise<void> {
+  const repo = options.repo ?? new MemoryRepository();
+  const persistent = options.persistent ?? false;
   const upperFirst = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
   root.innerHTML = `
     <main class="layout">
@@ -77,6 +100,14 @@ export function mountApp(root: HTMLElement): void {
           <button type="button" id="undo" data-i18n="controls.undo"></button>
           <button type="button" id="flip" data-i18n="controls.flip"></button>
         </div>
+        <div class="tools">
+          <button type="button" id="tool-summary" data-i18n="tools.summary"></button>
+          <button type="button" id="tool-export" data-i18n="tools.exportPgn"></button>
+          <button type="button" id="tool-import" data-i18n="tools.importPgn"></button>
+          <button type="button" id="tool-backup" data-i18n="tools.backup"></button>
+          <button type="button" id="tool-about" data-i18n="tools.about"></button>
+        </div>
+        <button type="button" class="backup-reminder" id="backup-reminder" data-i18n="backup.reminder" hidden></button>
         <section class="hint-panel" id="hint-panel" data-i18n-aria="hint.title"></section>
         <aside class="side-panel" id="notes" data-i18n-aria="side.notes">
           <div class="note-card" id="note-card" role="status" aria-live="polite"></div>
@@ -101,11 +132,18 @@ export function mountApp(root: HTMLElement): void {
   const notationEl = q<HTMLSelectElement>('#notation');
   const evalToggleEl = q<HTMLInputElement>('#evalbar-toggle');
   const frameEl = q('.board-frame');
+  const reminderEl = q<HTMLButtonElement>('#backup-reminder');
+  const exportEl = q<HTMLButtonElement>('#tool-export');
 
   let game = new ChessGame();
   let playerColor: Color = 'white';
   let levelId = DEFAULT_LEVEL_ID;
   let thinking = false;
+  let gameId = newId();
+  let gameStarted = new Date();
+  let gameImported = false;
+  /** The game whose end-of-game summary was already offered, so it opens once. */
+  let summaryOfferedFor: string | null = null;
   /** Bumped whenever a pending engine reply must be thrown away (new game, undo). */
   let generation = 0;
 
@@ -163,21 +201,83 @@ export function mountApp(root: HTMLElement): void {
   }
 
   /** Grades a move of the user's in the background; the result is ignored if the game moved on. */
-  function analyzeUserMove(move: PlayedMove): void {
+  function analyzeUserMove(move: PlayedMove): Promise<void> {
     const token = generation;
-    void loadAnalyzer()
+    const id = gameId;
+    return loadAnalyzer()
       .then((a) => a.analyzeMove(move))
       .then((result) => {
         if (token !== generation) return;
         analyses.set(result.ply, result);
+        queueWrite(() => repo.saveMove({ gameId: id, ply: result.ply, analysis: result }));
         renderMoves();
         renderNotes();
+        summary.refresh();
       })
       .catch((error: unknown) => {
         if (error instanceof CancelledError || token !== generation) return;
         failedPlies.add(move.ply);
         renderNotes();
+        summary.refresh();
       });
+  }
+
+  /** Grades, one after another, the user's moves that have no grade yet (resumed or imported game). */
+  async function gradeMissingMoves(): Promise<void> {
+    const token = generation;
+    for (const move of game.history()) {
+      if (token !== generation) return;
+      if (move.color === playerColor && !analyses.has(move.ply)) await analyzeUserMove(move);
+    }
+  }
+
+  // Writes go through one queue so they land in the order they were requested.
+  let writes: Promise<void> = Promise.resolve();
+  function queueWrite(job: () => Promise<void>): void {
+    writes = writes.then(job).catch(() => undefined);
+  }
+
+  function gameRecord(): GameRecord {
+    const status = game.status();
+    const engineName = `Stockfish level ${levelId}`;
+    const [white, black] =
+      playerColor === 'white' ? ['Player', engineName] : [engineName, 'Player'];
+    return {
+      id: gameId,
+      date: gameStarted.toISOString(),
+      updatedAt: new Date().toISOString(),
+      pgn: exportPgn(game, { white, black, result: status.result, date: gameStarted }),
+      playerColor,
+      engineLevel: levelId,
+      result: status.result,
+      imported: gameImported,
+    };
+  }
+
+  /** Saves the game (called after every change to it) and marks it as the one to resume. */
+  function persist(): void {
+    const record = gameRecord();
+    queueWrite(async () => {
+      await repo.saveGame(record);
+      await repo.saveProfile({ ...(await repo.getProfile()), activeGameId: record.id });
+    });
+    void updateReminder();
+  }
+
+  /** Remembers the setup form's level and colour for the next visit. */
+  function saveForm(): void {
+    queueWrite(async () => {
+      const profile = await repo.getProfile();
+      await repo.saveProfile({
+        ...profile,
+        level: Number(levelEl.value) || DEFAULT_LEVEL_ID,
+        colorChoice: colorEl.value as ColorChoice,
+      });
+    });
+  }
+
+  async function updateReminder(): Promise<void> {
+    reminderEl.hidden = !(await reminderDue(repo).catch(() => false));
   }
 
   /** While the user thinks, analyse the position they face so their move is graded quickly. */
@@ -190,6 +290,22 @@ export function mountApp(root: HTMLElement): void {
   }
 
   const evalBar = new EvalBar(q('#eval-bar'));
+  const summary = new SummaryDialog({
+    playerColor: () => playerColor,
+    headline: () => {
+      const status = game.status();
+      return status.over ? resultText(status) : t('summary.inProgress');
+    },
+    analyses: () =>
+      [...analyses.values()].filter((a) => a.color === playerColor).sort((a, b) => a.ply - b.ply),
+    counts: () => {
+      const mine = game.history().filter((m) => m.color === playerColor);
+      return {
+        pending: mine.filter((m) => !analyses.has(m.ply) && !failedPlies.has(m.ply)).length,
+        failed: mine.filter((m) => failedPlies.has(m.ply)).length,
+      };
+    },
+  });
   const hintSource: HintSource = {
     hint: async (fen) => {
       const result = await (await loadAnalyzer()).evaluate(fen);
@@ -208,8 +324,10 @@ export function mountApp(root: HTMLElement): void {
         return;
       }
       refresh();
-      analyzeUserMove(played);
+      persist();
+      void analyzeUserMove(played);
       void engineTurn();
+      offerSummary();
     },
   });
 
@@ -226,6 +344,17 @@ export function mountApp(root: HTMLElement): void {
     renderNotes();
     updateEvalBar();
     hints.update(game.fen(), playerToMove());
+    exportEl.disabled = game.ply() === 0;
+  }
+
+  /** Opens the summary once when a game ends, after a short pause so the final board is seen. */
+  function offerSummary(): void {
+    if (!game.status().over || summaryOfferedFor === gameId) return;
+    summaryOfferedFor = gameId;
+    const token = generation;
+    setTimeout(() => {
+      if (token === generation && game.status().over) summary.open();
+    }, 700);
   }
 
   /** Asks the analyzer for the current position (usually already cached or in progress). */
@@ -295,6 +424,7 @@ export function mountApp(root: HTMLElement): void {
       if (!move || !game.play(move.from, move.to, move.promotion)) {
         throw new Error('engine returned an unplayable move');
       }
+      persist();
     } catch (error) {
       if (token !== generation) return;
       engineError = error instanceof Error ? error.message : String(error);
@@ -302,6 +432,7 @@ export function mountApp(root: HTMLElement): void {
     thinking = false;
     refresh();
     prefetchPosition();
+    offerSummary();
   }
 
   function resetEngineWork(): void {
@@ -311,21 +442,94 @@ export function mountApp(root: HTMLElement): void {
     analyzer?.reset();
   }
 
-  function startNewGame(): void {
+  interface Adopted {
+    game: ChessGame;
+    id: string;
+    started: Date;
+    playerColor: Color;
+    level: number;
+    imported: boolean;
+    analyses: MoveAnalysis[];
+  }
+
+  /** Makes `next` the game on the board: a new game, a resumed one, or an imported one. */
+  function adoptGame(next: Adopted): void {
+    // A game left before the first move is not worth keeping.
+    if (game.ply() === 0 && !gameImported) queueWrite(() => repo.deleteGame(gameId));
     resetEngineWork();
-    levelId = Number(levelEl.value) || DEFAULT_LEVEL_ID;
-    const choice = colorEl.value as ColorChoice;
-    playerColor = choice === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : choice;
-    game = new ChessGame();
+    game = next.game;
+    gameId = next.id;
+    gameStarted = next.started;
+    gameImported = next.imported;
+    playerColor = next.playerColor;
+    levelId = next.level;
     analyses.clear();
     failedPlies.clear();
+    for (const a of next.analyses) if (a.ply <= game.ply()) analyses.set(a.ply, a);
+    summaryOfferedFor = game.status().over ? gameId : null;
     board.setOrientation(playerColor);
     evalBar.setOrientation(playerColor);
     evalBar.clear();
     refresh();
+    persist();
     void opponent?.newGame().catch(() => undefined);
     void engineTurn();
     prefetchPosition();
+    void gradeMissingMoves();
+  }
+
+  function startNewGame(): void {
+    const choice = colorEl.value as ColorChoice;
+    saveForm();
+    adoptGame({
+      game: new ChessGame(),
+      id: newId(),
+      started: new Date(),
+      playerColor: choice === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : choice,
+      level: Number(levelEl.value) || DEFAULT_LEVEL_ID,
+      imported: false,
+      analyses: [],
+    });
+  }
+
+  function importGame(imported: ImportedGame, color: Color): void {
+    adoptGame({
+      game: imported.game,
+      id: newId(),
+      started: new Date(),
+      playerColor: color,
+      level: Number(levelEl.value) || DEFAULT_LEVEL_ID,
+      imported: true,
+      analyses: [],
+    });
+  }
+
+  /** Puts back the game that was being played when the page was closed. */
+  async function resumeGame(): Promise<void> {
+    const profile = await repo.getProfile();
+    if (ENGINE_LEVELS.some((l) => l.id === profile.level)) levelEl.value = String(profile.level);
+    colorEl.value = profile.colorChoice;
+    // The user may already have moved while storage was opening; their game wins.
+    if (!profile.activeGameId || game.ply() > 0) return;
+    const record = await repo.getGame(profile.activeGameId);
+    if (!record) return;
+    let loaded: ChessGame;
+    try {
+      loaded = ChessGame.fromPgn(record.pgn);
+    } catch {
+      return;
+    }
+    const moves = await repo.getMoves(record.id);
+    if (game.ply() > 0) return;
+    adoptGame({
+      game: loaded,
+      id: record.id,
+      started: new Date(record.date),
+      playerColor: record.playerColor,
+      level: record.engineLevel,
+      imported: record.imported,
+      analyses: moves.map((m) => m.analysis),
+    });
   }
 
   function undo(): void {
@@ -342,6 +546,8 @@ export function mountApp(root: HTMLElement): void {
       }
     }
     refresh();
+    persist();
+    queueWrite(() => repo.deleteMovesAfter(gameId, game.ply()));
     void engineTurn();
     prefetchPosition();
   }
@@ -350,7 +556,22 @@ export function mountApp(root: HTMLElement): void {
     event.preventDefault();
     startNewGame();
   });
+  levelEl.addEventListener('change', saveForm);
+  colorEl.addEventListener('change', saveForm);
   q('#undo').addEventListener('click', undo);
+  q('#tool-summary').addEventListener('click', () => summary.open());
+  exportEl.addEventListener('click', () => {
+    const day = gameStarted.toISOString().slice(0, 10);
+    downloadFile(`chess-vui-${day}.pgn`, gameRecord().pgn, 'application/x-chess-pgn');
+  });
+  q('#tool-import').addEventListener('click', () =>
+    openImportDialog({ defaultColor: playerColor, onImport: importGame }),
+  );
+  const openBackup = (): void =>
+    openBackupDialog({ repo, persistent, onChange: () => void updateReminder() });
+  q('#tool-backup').addEventListener('click', openBackup);
+  reminderEl.addEventListener('click', openBackup);
+  q('#tool-about').addEventListener('click', openAbout);
   q('#flip').addEventListener('click', () => {
     board.flip();
     evalBar.setOrientation(board.orientation());
@@ -392,4 +613,6 @@ export function mountApp(root: HTMLElement): void {
   // Preload both engines; errors surface when an engine is actually needed.
   void loadOpponent().catch(() => undefined);
   prefetchPosition();
+  await resumeGame().catch(() => undefined);
+  await updateReminder();
 }
