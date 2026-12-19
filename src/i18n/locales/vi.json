@@ -138,14 +138,27 @@
       "quiet": "Không có đòn gấp. Hãy cải thiện quân đứng tệ nhất và giữ mọi quân được bảo vệ."
     },
     "piece": "Hãy chú ý quân được tô sáng: {{piece}} ở {{square}}.",
-    "move": "Nước tốt nhất: {{move}}.",
-    "line": "Biến tiếp theo: {{line}}.",
+    "move": "Nước tốt nhất: {{move}} ({{what}}).",
+    "line": "Diễn biến tiếp theo:",
     "why": {
       "mate_other": "Nước này dẫn đến chiếu hết trong {{count}} nước.",
       "win_material": "Nước này thắng vật chất trong vài nước tới.",
       "threatened_safe": "Sau nước này, {{piece}} ở {{square}} không còn bị đe dọa.",
       "castle": "Nhập thành đưa vua vào chỗ an toàn hơn và đưa xe vào cuộc.",
       "develop": "Nước này đưa một quân nhẹ ra khỏi hàng cuối để nó tham gia trận đấu."
+    },
+    "step": {
+      "you": "Bạn",
+      "opponent": "Đối thủ",
+      "item": "{{who}}: {{what}} ({{san}})",
+      "move": "{{piece}} đi từ {{from}} đến {{to}}",
+      "capture": "{{piece}} từ {{from}} ăn {{captured}} ở {{to}}",
+      "enpassant": "{{piece}} từ {{from}} bắt tốt qua đường, đến {{to}}",
+      "castle_short": "nhập thành bên cánh vua",
+      "castle_long": "nhập thành bên cánh hậu",
+      "promotion": ", phong thành {{promo}}",
+      "check": ", chiếu",
+      "mate": ", chiếu hết"
     }
   },
   "move": {

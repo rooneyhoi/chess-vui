@@ -1,8 +1,8 @@
-import type { HintData } from '../analysis/hints';
+import type { HintData, LineStep } from '../analysis/hints';
 import { formatScore } from '../analysis/score';
 import type { RankedMove } from '../engine/analyzer';
 import { t } from './index';
-import { formatLine, pieceParams, squareName } from './note';
+import { pieceParams, squareName } from './note';
 import { localizeSan } from './notation';
 
 export const HINT_STEPS = 4;
@@ -13,6 +13,44 @@ export interface HintSection {
   tier: number;
   title: string;
   lines: string[];
+}
+
+const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * One move in words: which piece (with its colour), from where, to where, what it takes, and
+ * whether it gives check. "the white pawn on C3 takes the black pawn on D4".
+ */
+export function describeStep(step: LineStep): string {
+  const other = step.color === 'white' ? 'black' : 'white';
+  let text: string;
+  if (step.castle) {
+    text = t(`hint.step.castle_${step.castle}`);
+  } else {
+    const key = step.enPassant ? 'enpassant' : step.captured ? 'capture' : 'move';
+    text = t(`hint.step.${key}`, {
+      ...pieceParams('piece', step.piece, step.color),
+      ...pieceParams('captured', step.captured, other),
+      from: squareName(step.from),
+      to: squareName(step.to),
+    });
+  }
+  if (step.promotion) {
+    text += t('hint.step.promotion', pieceParams('promo', step.promotion, step.color));
+  }
+  if (step.mate) text += t('hint.step.mate');
+  else if (step.check) text += t('hint.step.check');
+  return text;
+}
+
+function lineItem(step: LineStep): string {
+  const what = describeStep(step);
+  return t('hint.step.item', {
+    who: t(`hint.step.${step.side}`),
+    what,
+    What: upperFirst(what),
+    san: localizeSan(step.san),
+  });
 }
 
 function directionText(hint: HintData): string {
@@ -60,10 +98,12 @@ export function hintSections(
       square: squareName(hint.from),
     }),
   ]);
-  add(3, [t('hint.move', { move: localizeSan(hint.san) })]);
+  const first = hint.line[0];
+  add(3, [t('hint.move', { move: localizeSan(hint.san), what: first ? describeStep(first) : '' })]);
   add(4, [
     whyText(hint),
-    t('hint.line', { line: formatLine(hint.ply, hint.line, hint.line.length) }),
+    t('hint.line'),
+    ...hint.line.map((step, i) => `${i + 1}. ${lineItem(step)}`),
   ]);
   if (tier >= TOP_TIER && top) {
     add(

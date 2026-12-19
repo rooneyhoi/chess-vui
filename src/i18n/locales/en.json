@@ -141,8 +141,8 @@
       "quiet": "There is nothing urgent. Improve your worst-placed piece and keep everything protected."
     },
     "piece": "Look at the highlighted piece: your {{piece}} on {{square}}.",
-    "move": "Best move: {{move}}.",
-    "line": "What follows: {{line}}.",
+    "move": "Best move: {{move}} ({{what}}).",
+    "line": "What happens next:",
     "why": {
       "mate_one": "This move leads to checkmate in {{count}} move.",
       "mate_other": "This move leads to checkmate in {{count}} moves.",
@@ -150,6 +150,19 @@
       "threatened_safe": "After this move your {{piece}} on {{square}} is no longer under threat.",
       "castle": "Castling puts the king on a safer square and brings a rook into play.",
       "develop": "This move brings a minor piece off the back rank and into the game."
+    },
+    "step": {
+      "you": "You",
+      "opponent": "Your opponent",
+      "item": "{{who}}: {{what}} ({{san}})",
+      "move": "the {{piece}} moves from {{from}} to {{to}}",
+      "capture": "the {{piece}} on {{from}} takes the {{captured}} on {{to}}",
+      "enpassant": "the {{piece}} on {{from}} takes en passant, landing on {{to}}",
+      "castle_short": "castles kingside",
+      "castle_long": "castles queenside",
+      "promotion": ", promoting to a {{promo}}",
+      "check": ", check",
+      "mate": ", checkmate"
     }
   },
   "move": {

@@ -1,8 +1,7 @@
 import { Chess } from 'chess.js';
-import { uciLineToSan } from '../core/game';
 import type { Color, Square } from '../core/types';
 import type { Score } from '../engine/uci';
-import { PIECE_VALUE, captureValue, exchangeNet, findMove, materialSwing } from './board';
+import { PIECE_VALUE, captureValue, exchangeNet, findMove, materialSwing, playUci } from './board';
 import type { PieceLetter } from './reasons';
 
 /** What to tell the player first. Ordered by how much the position calls for it. */
@@ -11,6 +10,24 @@ export type DirectionId =
 
 /** Why the best move is good, only where the board and the engine line can prove it. */
 export type WhyId = 'mate' | 'win_material' | 'threatened_safe' | 'castle' | 'develop';
+
+/** One move of the engine's line, described so that it can be put in words in any language. */
+export interface LineStep {
+  san: string;
+  /** The player asking for the hint, or the opponent. */
+  side: 'you' | 'opponent';
+  color: Color;
+  piece: PieceLetter;
+  from: Square;
+  to: Square;
+  /** The piece taken (of the other colour). For en passant, the pawn that is not on `to`. */
+  captured?: PieceLetter;
+  enPassant?: boolean;
+  castle?: 'short' | 'long';
+  promotion?: PieceLetter;
+  check?: boolean;
+  mate?: boolean;
+}
 
 export interface HintData {
   fen: string;
@@ -25,8 +42,8 @@ export interface HintData {
   san: string;
   direction: { id: DirectionId; mateIn?: number; piece?: PieceLetter; square?: Square };
   why: { id: WhyId; mateIn?: number; piece?: PieceLetter; square?: Square } | null;
-  /** The engine's line from this position, as SAN, best move first, at most 4 plies. */
-  line: string[];
+  /** The engine's line from this position, best move first, at most 4 plies. */
+  line: LineStep[];
   /** From the point of view of the side to move. */
   score: Score;
 }
@@ -76,6 +93,31 @@ function mostThreatened(
   return found ? { piece: found.piece, square: found.square } : null;
 }
 
+/** Plays the engine line on a copy of the board and records what each move does. */
+function describeLine(fen: string, uciMoves: string[]): LineStep[] {
+  const chess = new Chess(fen);
+  const steps: LineStep[] = [];
+  for (const uci of uciMoves.slice(0, LINE_PLIES)) {
+    const move = playUci(chess, uci);
+    if (!move) break;
+    steps.push({
+      san: move.san,
+      side: steps.length % 2 === 0 ? 'you' : 'opponent',
+      color: move.color === 'w' ? 'white' : 'black',
+      piece: letter(move.piece),
+      from: move.from as Square,
+      to: move.to as Square,
+      captured: move.captured ? letter(move.captured) : undefined,
+      enPassant: move.flags.includes('e') || undefined,
+      castle: move.flags.includes('k') ? 'short' : move.flags.includes('q') ? 'long' : undefined,
+      promotion: move.promotion ? letter(move.promotion) : undefined,
+      check: move.san.endsWith('+') || undefined,
+      mate: move.san.endsWith('#') || undefined,
+    });
+  }
+  return steps;
+}
+
 /**
  * Builds the language-neutral hint for the side to move from the engine's answer. Returns null when
  * there is no legal move. Every claim is checked on the board or in the engine line first.
@@ -92,11 +134,7 @@ export function buildHint(fen: string, input: HintInput): HintData | null {
 
   const fullmove = Number(fen.split(' ')[5]) || 1;
   const ply = (fullmove - 1) * 2 + (moverSide === 'w' ? 1 : 2);
-  const line = uciLineToSan(
-    fen,
-    input.pv[0] === input.bestMove ? input.pv : [input.bestMove],
-    LINE_PLIES,
-  );
+  const line = describeLine(fen, input.pv[0] === input.bestMove ? input.pv : [input.bestMove]);
 
   const mateIn = input.score.kind === 'mate' && input.score.value > 0 ? input.score.value : null;
   const captureGain = best.captured

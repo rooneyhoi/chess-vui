@@ -84,7 +84,9 @@ describe('buildHint', () => {
     const fen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
     const h = hint(fen, 'g1f3', cp(30), ['g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6']);
     expect(h.ply).toBe(3);
-    expect(h.line).toEqual(['Nf3', 'Nc6', 'Bb5', 'a6']);
+    expect(h.line.map((s) => s.san)).toEqual(['Nf3', 'Nc6', 'Bb5', 'a6']);
+    expect(h.line.map((s) => s.side)).toEqual(['you', 'opponent', 'you', 'opponent']);
+    expect(h.line[1]).toMatchObject({ color: 'black', piece: 'N', from: 'b8', to: 'c6' });
     const black = hint('rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2', 'b8c6');
     expect(black.ply).toBe(4);
     expect(black.mover).toBe('black');
@@ -92,9 +94,9 @@ describe('buildHint', () => {
 
   it('starts the line with the best move even if the engine line is missing or stale', () => {
     const h = hint('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', 'e2e4', cp(0), []);
-    expect(h.line).toEqual(['e4']);
+    expect(h.line.map((s) => s.san)).toEqual(['e4']);
     const stale = hint('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', 'e2e4', cp(0), ['e2e3']);
-    expect(stale.line).toEqual(['e4']);
+    expect(stale.line.map((s) => s.san)).toEqual(['e4']);
   });
 
   it('returns null when there is no usable best move', () => {
@@ -124,5 +126,37 @@ describe('preferBest', () => {
     const mates = [{ move: 'a1a8', score: { kind: 'mate', value: 1 } as const }, m('e2e4', 20)];
     expect(preferBest(mates, 'e2e4')).toEqual(mates);
     expect(preferBest([], 'e2e4')).toEqual([]);
+  });
+});
+
+describe('line steps', () => {
+  const step = (fen: string, pv: string[]) => hint(fen, pv[0] as string, cp(0), pv).line;
+
+  it('records what is taken, by whom, and where', () => {
+    const [capture, recapture] = step('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1', ['e4d5']);
+    expect(capture).toMatchObject({
+      piece: 'P',
+      from: 'e4',
+      to: 'd5',
+      captured: 'P',
+      color: 'white',
+    });
+    expect(recapture).toBeUndefined();
+  });
+
+  it('marks check, checkmate, castling, promotion and en passant', () => {
+    expect(step('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', ['a1a8'])[0]).toMatchObject({
+      mate: true,
+      check: undefined,
+    });
+    expect(step('4k3/8/8/8/8/8/8/R3K3 w Q - 0 1', ['a1a8'])[0]?.check).toBe(true);
+    expect(step('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', ['e1g1'])[0]?.castle).toBe('short');
+    expect(step('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', ['e1c1'])[0]?.castle).toBe('long');
+    expect(step('8/P5k1/8/8/8/8/8/4K3 w - - 0 1', ['a7a8q'])[0]).toMatchObject({
+      promotion: 'Q',
+      piece: 'P',
+    });
+    const ep = step('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2', ['e5d6'])[0];
+    expect(ep).toMatchObject({ enPassant: true, captured: 'P', to: 'd6' });
   });
 });

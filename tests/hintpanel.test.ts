@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DrawShape } from '@lichess-org/chessground/draw';
-import { buildHint, type HintData } from '../src/analysis/hints';
+import { buildHint, type HintData, type LineStep } from '../src/analysis/hints';
 import type { PlayedMove } from '../src/core/types';
 import type { RankedMove } from '../src/engine/analyzer';
 import { setLanguage, setNotationSetting } from '../src/i18n';
-import { hintSections } from '../src/i18n/hint';
+import { describeStep, hintSections } from '../src/i18n/hint';
 import { MOVE_LIST_ROWS, renderMoveList } from '../src/ui/notes';
 import { HintPanel, type HintSource } from '../src/ui/hints';
 
@@ -72,12 +72,13 @@ describe('HintPanel', () => {
     expect(shapes.at(-1)).toEqual([{ orig: 'g1', brush: 'green' }]); // circle on the piece
 
     await click('next');
-    expect(host.textContent).toContain('Nước tốt nhất: Nf3.');
+    expect(host.textContent).toContain('Nước tốt nhất: Nf3 (mã trắng đi từ G1 đến F3).');
     expect(shapes.at(-1)).toEqual([{ orig: 'g1', dest: 'f3', brush: 'green' }]);
 
     await click('next');
     expect(items()).toHaveLength(4);
-    expect(host.textContent).toContain('Biến tiếp theo: 1. Nf3');
+    expect(host.textContent).toContain('Diễn biến tiếp theo:');
+    expect(host.textContent).toContain('1. Bạn: mã trắng đi từ G1 đến F3 (Nf3)');
     expect(host.querySelector('.hint-next')?.textContent).toBe('Xem 3 nước tốt nhất');
 
     await click('next');
@@ -202,9 +203,9 @@ describe('hint texts', () => {
   it('read well in every language', () => {
     const hint = hintFor(FEN_A, 'g1f3');
     const expected = {
-      vi: ['Hãy phát triển quân', 'Nước tốt nhất: Nf3.'],
-      en: ['Develop your pieces', 'Best move: Nf3.'],
-      de: ['Entwickle deine Figuren', 'Bester Zug: Sf3.'],
+      vi: ['Hãy phát triển quân', 'Nước tốt nhất: Nf3 (mã trắng đi từ G1 đến F3).'],
+      en: ['Develop your pieces', 'Best move: Nf3 (the white knight moves from G1 to F3).'],
+      de: ['Entwickle deine Figuren', 'Bester Zug: Sf3 (der weiße Springer zieht von G1 nach F3).'],
     } as const;
     for (const lang of ['vi', 'en', 'de'] as const) {
       setLanguage(lang);
@@ -281,5 +282,79 @@ describe('move list', () => {
     renderMoveList(list, moves, new Map(), 'white');
     expect(list.querySelectorAll('.san')[1]?.getAttribute('title')).toBe('Chiếu hết');
     expect(list.querySelectorAll('.san')[0]?.getAttribute('title')).toBeNull();
+  });
+});
+
+describe('describing the engine line in words', () => {
+  const line = (fen: string, pv: string[]) =>
+    (buildHint(fen, { bestMove: pv[0] as string, score: { kind: 'cp', value: 0 }, pv }) as HintData)
+      .line;
+  const FEN = 'r1bqkbnr/pppp1ppp/2n5/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 3';
+
+  it('names piece, colour, squares and the piece taken, in each language', () => {
+    const steps = line(FEN, ['e5d4', 'f3d4', 'c6d4']);
+    const expected = {
+      vi: [
+        'tốt đen từ E5 ăn tốt trắng ở D4',
+        'mã trắng từ F3 ăn tốt đen ở D4',
+        'mã đen từ C6 ăn mã trắng ở D4',
+      ],
+      en: [
+        'the black pawn on E5 takes the white pawn on D4',
+        'the white knight on F3 takes the black pawn on D4',
+        'the black knight on C6 takes the white knight on D4',
+      ],
+      de: [
+        'der schwarze Bauer schlägt von E5 aus den weißen Bauern auf D4',
+        'der weiße Springer schlägt von F3 aus den schwarzen Bauern auf D4',
+        'der schwarze Springer schlägt von C6 aus den weißen Springer auf D4',
+      ],
+    } as const;
+    for (const lang of ['vi', 'en', 'de'] as const) {
+      setLanguage(lang);
+      expect(steps.map(describeStep), lang).toEqual(expected[lang]);
+    }
+  });
+
+  it('adds check, mate, promotion and handles castling and en passant', () => {
+    setLanguage('en');
+    const mate = line('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', ['a1a8']);
+    expect(describeStep(mate[0] as LineStep)).toBe('the white rook moves from A1 to A8, checkmate');
+    const check = line('4k3/8/8/8/8/8/8/R3K3 w Q - 0 1', ['a1a8']);
+    expect(describeStep(check[0] as LineStep)).toBe('the white rook moves from A1 to A8, check');
+    const promo = line('8/P5k1/8/8/8/8/8/4K3 w - - 0 1', ['a7a8q']);
+    expect(describeStep(promo[0] as LineStep)).toBe(
+      'the white pawn moves from A7 to A8, promoting to a white queen',
+    );
+    const castle = line('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', ['e1g1']);
+    expect(describeStep(castle[0] as LineStep)).toBe('castles kingside');
+    const ep = line('4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2', ['e5d6']);
+    expect(describeStep(ep[0] as LineStep)).toBe(
+      'the white pawn on E5 takes en passant, landing on D6',
+    );
+    setLanguage('de');
+    expect(describeStep(promo[0] as LineStep)).toBe(
+      'der weiße Bauer zieht von A7 nach A8, Umwandlung in eine weiße Dame',
+    );
+    expect(describeStep(castle[0] as LineStep)).toBe('kurze Rochade');
+    setLanguage('vi');
+    expect(describeStep(check[0] as LineStep)).toBe('xe trắng đi từ A1 đến A8, chiếu');
+  });
+
+  it('shows who plays each move and the notation in brackets, in the chosen letters', () => {
+    const hint = buildHint(FEN, {
+      bestMove: 'e5d4',
+      score: { kind: 'cp', value: 0 },
+      pv: ['e5d4', 'f3d4'],
+    }) as HintData;
+    const lines = hintSections(hint, 4, null)[3]?.lines ?? [];
+    expect(lines).toContain('1. Bạn: tốt đen từ E5 ăn tốt trắng ở D4 (exd4)');
+    expect(lines).toContain('2. Đối thủ: mã trắng từ F3 ăn tốt đen ở D4 (Nxd4)');
+    setLanguage('de');
+    setNotationSetting('german');
+    const de = hintSections(hint, 4, null)[3]?.lines ?? [];
+    expect(de.at(-1)).toBe(
+      '2. Dein Gegner: Der weiße Springer schlägt von F3 aus den schwarzen Bauern auf D4 (Sxd4)',
+    );
   });
 });

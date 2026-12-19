@@ -215,8 +215,8 @@
       "quiet": "Nichts ist dringend. Verbessere deine schlechteste Figur und halte alles gedeckt."
     },
     "piece": "Achte auf die markierte Figur: {{pieceNom}} auf {{square}}.",
-    "move": "Bester Zug: {{move}}.",
-    "line": "Danach: {{line}}.",
+    "move": "Bester Zug: {{move}} ({{what}}).",
+    "line": "So geht es weiter:",
     "why": {
       "mate_one": "Dieser Zug führt zu Matt in {{count}} Zug.",
       "mate_other": "Dieser Zug führt zu Matt in {{count}} Zügen.",
@@ -224,6 +224,19 @@
       "threatened_safe": "Nach diesem Zug ist {{pieceNom}} auf {{square}} nicht mehr bedroht.",
       "castle": "Die Rochade bringt den König in Sicherheit und einen Turm ins Spiel.",
       "develop": "Dieser Zug holt eine Leichtfigur von der Grundreihe ins Spiel."
+    },
+    "step": {
+      "you": "Du",
+      "opponent": "Dein Gegner",
+      "item": "{{who}}: {{What}} ({{san}})",
+      "move": "{{pieceNom}} zieht von {{from}} nach {{to}}",
+      "capture": "{{pieceNom}} schlägt von {{from}} aus {{capturedAcc}} auf {{to}}",
+      "enpassant": "{{pieceNom}} schlägt von {{from}} aus en passant und landet auf {{to}}",
+      "castle_short": "kurze Rochade",
+      "castle_long": "lange Rochade",
+      "promotion": ", Umwandlung in {{promoAccInd}}",
+      "check": ", Schach",
+      "mate": ", Schachmatt"
     }
   },
   "move": {
