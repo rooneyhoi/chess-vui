@@ -1,32 +1,51 @@
 import type { MoveAnalysis } from '../analysis/types';
 import type { PieceLetter, PieceOn, Reason } from '../analysis/reasons';
-import { t } from './index';
+import { hasKey, t } from './index';
+import { localizeSan } from './notation';
 
 const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-function pieceName(letter: PieceLetter | undefined): string {
-  return letter ? t(`piece.${letter}`) : '';
+/** Grammatical forms some languages need (German: der/den/dem/einen). Others use the bare name. */
+const FORMS = ['Nom', 'Acc', 'Dat', 'AccInd'] as const;
+
+/**
+ * Template parameters for one piece role, e.g. role "by": `by`, `By` (sentence start),
+ * `byNom`, `ByNom`, `byAcc`, `byDat`, `byAccInd`. A form missing from the language falls back
+ * to the bare piece name, so English and Vietnamese need no extra keys.
+ */
+function pieceParams(role: string, letter: PieceLetter | undefined): Record<string, string> {
+  if (!letter) return {};
+  const bare = t(`piece.${letter}`);
+  const params: Record<string, string> = { [role]: bare, [upperFirst(role)]: upperFirst(bare) };
+  for (const form of FORMS) {
+    const key = `pieceForm.${form.charAt(0).toLowerCase()}${form.slice(1)}.${letter}`;
+    const word = hasKey(key) ? t(key) : bare;
+    params[`${role}${form}`] = word;
+    params[`${upperFirst(role)}${form}`] = upperFirst(word);
+  }
+  return params;
 }
 
-/** Parameters for the sentence template: names in lower case, plus `Piece`/`By` for sentence starts. */
+function squareParam(role: string, on: PieceOn | undefined): Record<string, string> {
+  return on ? { [`${role}Square`]: on.square } : {};
+}
+
 function reasonParams(reason: Reason): Record<string, unknown> {
-  const on = (p: PieceOn | undefined, name: string): Record<string, string> =>
-    p ? { [name]: pieceName(p.piece), [`${name}Square`]: p.square } : {};
   const [a, b] = reason.targets ?? [];
-  const piece = pieceName(reason.piece);
-  const by = pieceName(reason.by?.piece);
+  const back = reason.targets?.[0];
   return {
-    piece,
-    Piece: upperFirst(piece),
+    ...pieceParams('piece', reason.piece),
+    ...pieceParams('by', reason.by?.piece),
+    ...pieceParams('back', back?.piece),
+    ...pieceParams('a', a?.piece),
+    ...pieceParams('b', b?.piece),
+    ...pieceParams('gave', reason.gave),
+    ...pieceParams('got', reason.got),
     square: reason.square,
-    by,
-    By: upperFirst(by),
-    bySquare: reason.by?.square,
-    ...on(reason.targets?.[0], 'back'),
-    ...on(a, 'a'),
-    ...on(b, 'b'),
-    gave: pieceName(reason.gave),
-    got: pieceName(reason.got),
+    ...squareParam('by', reason.by),
+    ...squareParam('back', back),
+    ...squareParam('a', a),
+    ...squareParam('b', b),
     count: reason.mateIn ?? 1,
   };
 }
@@ -42,7 +61,8 @@ export function reasonText(reason: Reason): string {
  */
 export function formatLine(ply: number, sans: string[], maxPlies = 4): string {
   const parts: string[] = [];
-  sans.slice(0, maxPlies).forEach((san, i) => {
+  sans.slice(0, maxPlies).forEach((rawSan, i) => {
+    const san = localizeSan(rawSan);
     const current = ply + i;
     const number = Math.ceil(current / 2);
     const white = current % 2 === 1;
@@ -55,7 +75,8 @@ export function formatLine(ply: number, sans: string[], maxPlies = 4): string {
 
 /** The opponent's reply, with "…" in front when the opponent plays Black (as in "…Qxf3"). */
 function threatMove(analysis: MoveAnalysis, san: string): string {
-  return analysis.color === 'white' ? `…${san}` : san;
+  const move = localizeSan(san);
+  return analysis.color === 'white' ? `…${move}` : move;
 }
 
 /** Sentences of the note for one analysed move, after the grade headline. Empty for good moves. */
@@ -70,7 +91,7 @@ export function noteSentences(analysis: MoveAnalysis): string[] {
     }
   }
   if (!analysis.playedBest && analysis.bestSan) {
-    lines.push(t('note.best', { move: analysis.bestSan }));
+    lines.push(t('note.best', { move: localizeSan(analysis.bestSan) }));
     if (!reason && analysis.bestLine.length > 1) {
       lines.push(t('note.line', { line: formatLine(analysis.ply, analysis.bestLine) }));
     }

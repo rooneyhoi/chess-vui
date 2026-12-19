@@ -1,0 +1,91 @@
+{
+  "app": {
+    "title": "Chess Vui"
+  },
+  "settings": {
+    "language": "Language",
+    "notation": "Piece letters",
+    "notationAuto": "Follow language",
+    "notationEnglish": "K Q R B N (English)",
+    "notationGerman": "K D T L S (German)"
+  },
+  "setup": {
+    "level": "Level",
+    "color": "Your colour",
+    "white": "White",
+    "black": "Black",
+    "random": "Random",
+    "newGame": "New game"
+  },
+  "level": {
+    "1": "Beginner",
+    "2": "Easy",
+    "3": "Medium",
+    "4": "Fair",
+    "5": "Good",
+    "6": "Strong"
+  },
+  "controls": {
+    "undo": "Take back",
+    "flip": "Flip board"
+  },
+  "side": {
+    "notes": "Feedback",
+    "moves": "Moves played"
+  },
+  "status": {
+    "loadingEngine": "Loading engine…",
+    "loadingEnginePercent": "Loading engine… {{percent}}%",
+    "thinking": "The computer is thinking…",
+    "yourTurn": "Your turn",
+    "yourTurnCheck": "Your turn (you are in check)",
+    "engineError": "The engine could not run: {{error}}. Press \"New game\" to try again."
+  },
+  "result": {
+    "draw": "Draw: {{how}}",
+    "win": "You win: {{how}}",
+    "loss": "The computer wins: {{how}}"
+  },
+  "end": {
+    "checkmate": "checkmate",
+    "stalemate": "stalemate",
+    "threefold": "threefold repetition",
+    "fifty_moves": "fifty-move rule",
+    "insufficient_material": "insufficient material"
+  },
+  "grade": {
+    "good": "Good",
+    "inaccuracy": "Inaccuracy",
+    "mistake": "Mistake",
+    "blunder": "Blunder"
+  },
+  "piece": {
+    "P": "pawn",
+    "N": "knight",
+    "B": "bishop",
+    "R": "rook",
+    "Q": "queen",
+    "K": "king"
+  },
+  "reason": {
+    "allowed_mate_one": "This move lets your opponent checkmate you in {{count}} move.",
+    "allowed_mate_other": "This move lets your opponent checkmate you in {{count}} moves.",
+    "back_rank": "Your king on {{square}} is trapped on the back rank: a rook or the queen can deliver checkmate.",
+    "missed_mate_one": "You missed a checkmate in {{count}} move.",
+    "missed_mate_other": "You missed a checkmate in {{count}} moves.",
+    "hanging_piece": "Your {{piece}} on {{square}} is no longer protected.",
+    "bad_trade": "Bad trade: your {{gave}} is captured on {{square}} and you only get a {{got}} back.",
+    "missed_capture": "You missed a chance to capture the {{piece}} on {{square}}.",
+    "fork": "Your opponent can move a {{by}} to {{bySquare}} and fork your {{a}} on {{aSquare}} and your {{b}} on {{bSquare}}.",
+    "pin": "Your {{piece}} on {{square}} is pinned to your {{back}} on {{backSquare}} by the {{by}} on {{bySquare}}, so it cannot move away.",
+    "skewer": "The {{by}} on {{bySquare}} skewers your {{piece}} on {{square}}: when it moves away, your {{back}} on {{backSquare}} is captured.",
+    "discovered_attack": "Your opponent can move a piece out of the way so that the {{by}} on {{bySquare}} attacks your {{piece}} on {{square}}."
+  },
+  "note": {
+    "pending": "Grading your move…",
+    "failed": "This move could not be graded.",
+    "threat": "Threat: your opponent plays {{move}}.",
+    "best": "Better was: {{move}}.",
+    "line": "Best line: {{line}}."
+  }
+}

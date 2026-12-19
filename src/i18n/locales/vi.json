@@ -1,4 +1,58 @@
 {
+  "app": {
+    "title": "Chess Vui"
+  },
+  "settings": {
+    "language": "Ngôn ngữ",
+    "notation": "Ký hiệu quân",
+    "notationAuto": "Theo ngôn ngữ",
+    "notationEnglish": "K Q R B N (Anh)",
+    "notationGerman": "K D T L S (Đức)"
+  },
+  "setup": {
+    "level": "Trình độ",
+    "color": "Quân của bạn",
+    "white": "Trắng",
+    "black": "Đen",
+    "random": "Ngẫu nhiên",
+    "newGame": "Ván mới"
+  },
+  "level": {
+    "1": "Mới học",
+    "2": "Dễ",
+    "3": "Vừa",
+    "4": "Khá",
+    "5": "Giỏi",
+    "6": "Mạnh"
+  },
+  "controls": {
+    "undo": "Đi lại",
+    "flip": "Lật bàn"
+  },
+  "side": {
+    "notes": "Nhận xét",
+    "moves": "Các nước đã đi"
+  },
+  "status": {
+    "loadingEngine": "Đang tải engine…",
+    "loadingEnginePercent": "Đang tải engine… {{percent}}%",
+    "thinking": "Máy đang nghĩ…",
+    "yourTurn": "Đến lượt bạn",
+    "yourTurnCheck": "Đến lượt bạn (đang bị chiếu)",
+    "engineError": "Không chạy được engine: {{error}}. Bấm \"Ván mới\" để thử lại."
+  },
+  "result": {
+    "draw": "Hòa: {{how}}",
+    "win": "Bạn thắng: {{how}}",
+    "loss": "Máy thắng: {{how}}"
+  },
+  "end": {
+    "checkmate": "chiếu hết",
+    "stalemate": "hết nước đi (hòa)",
+    "threefold": "lặp lại thế cờ 3 lần (hòa)",
+    "fifty_moves": "luật 50 nước (hòa)",
+    "insufficient_material": "không đủ quân chiếu hết (hòa)"
+  },
   "grade": {
     "good": "Tốt",
     "inaccuracy": "Thiếu chính xác",

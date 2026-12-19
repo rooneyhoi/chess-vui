@@ -3,6 +3,7 @@ import type { MoveAnalysis } from '../analysis/types';
 import type { Color, PlayedMove } from '../core/types';
 import { t } from '../i18n';
 import { noteSentences } from '../i18n/note';
+import { localizeSan } from '../i18n/notation';
 
 const GRADE_ICON: Record<Grade, string> = {
   good: '✅',
@@ -72,7 +73,7 @@ export function renderMoveList(
 ): void {
   const item = (move: PlayedMove | undefined): (HTMLElement | string)[] => {
     if (!move) return [];
-    const nodes: (HTMLElement | string)[] = [el('span', 'san', move.san)];
+    const nodes: (HTMLElement | string)[] = [el('span', 'san', localizeSan(move.san))];
     const analysis = move.color === playerColor ? analyses.get(move.ply) : undefined;
     if (analysis) {
       const mark = el('span', `mark grade-${analysis.grade}`, GRADE_MARK[analysis.grade]);

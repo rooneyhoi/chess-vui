@@ -1,0 +1,125 @@
+{
+  "app": {
+    "title": "Chess Vui"
+  },
+  "settings": {
+    "language": "Sprache",
+    "notation": "Figurenbuchstaben",
+    "notationAuto": "Wie die Sprache",
+    "notationEnglish": "K Q R B N (Englisch)",
+    "notationGerman": "K D T L S (Deutsch)"
+  },
+  "setup": {
+    "level": "Stufe",
+    "color": "Deine Farbe",
+    "white": "Weiß",
+    "black": "Schwarz",
+    "random": "Zufällig",
+    "newGame": "Neue Partie"
+  },
+  "level": {
+    "1": "Anfänger",
+    "2": "Leicht",
+    "3": "Mittel",
+    "4": "Ordentlich",
+    "5": "Gut",
+    "6": "Stark"
+  },
+  "controls": {
+    "undo": "Zug zurück",
+    "flip": "Brett drehen"
+  },
+  "side": {
+    "notes": "Rückmeldung",
+    "moves": "Gespielte Züge"
+  },
+  "status": {
+    "loadingEngine": "Engine wird geladen…",
+    "loadingEnginePercent": "Engine wird geladen… {{percent}}%",
+    "thinking": "Der Computer denkt nach…",
+    "yourTurn": "Du bist am Zug",
+    "yourTurnCheck": "Du bist am Zug (du stehst im Schach)",
+    "engineError": "Die Engine konnte nicht gestartet werden: {{error}}. Klicke auf \"Neue Partie\", um es erneut zu versuchen."
+  },
+  "result": {
+    "draw": "Remis: {{how}}",
+    "win": "Du hast gewonnen: {{how}}",
+    "loss": "Der Computer hat gewonnen: {{how}}"
+  },
+  "end": {
+    "checkmate": "Schachmatt",
+    "stalemate": "Patt",
+    "threefold": "dreifache Stellungswiederholung",
+    "fifty_moves": "50-Züge-Regel",
+    "insufficient_material": "unzureichendes Material"
+  },
+  "grade": {
+    "good": "Gut",
+    "inaccuracy": "Ungenauigkeit",
+    "mistake": "Fehler",
+    "blunder": "Grober Fehler"
+  },
+  "piece": {
+    "P": "Bauer",
+    "N": "Springer",
+    "B": "Läufer",
+    "R": "Turm",
+    "Q": "Dame",
+    "K": "König"
+  },
+  "pieceForm": {
+    "nom": {
+      "P": "der Bauer",
+      "N": "der Springer",
+      "B": "der Läufer",
+      "R": "der Turm",
+      "Q": "die Dame",
+      "K": "der König"
+    },
+    "acc": {
+      "P": "den Bauern",
+      "N": "den Springer",
+      "B": "den Läufer",
+      "R": "den Turm",
+      "Q": "die Dame",
+      "K": "den König"
+    },
+    "dat": {
+      "P": "dem Bauern",
+      "N": "dem Springer",
+      "B": "dem Läufer",
+      "R": "dem Turm",
+      "Q": "der Dame",
+      "K": "dem König"
+    },
+    "accInd": {
+      "P": "einen Bauern",
+      "N": "einen Springer",
+      "B": "einen Läufer",
+      "R": "einen Turm",
+      "Q": "eine Dame",
+      "K": "einen König"
+    }
+  },
+  "reason": {
+    "allowed_mate_one": "Dieser Zug erlaubt deinem Gegner, dich in {{count}} Zug matt zu setzen.",
+    "allowed_mate_other": "Dieser Zug erlaubt deinem Gegner, dich in {{count}} Zügen matt zu setzen.",
+    "back_rank": "Dein König auf {{square}} ist auf der Grundreihe eingesperrt: Ein Turm oder die Dame kann Matt setzen.",
+    "missed_mate_one": "Du hast ein Matt in {{count}} Zug verpasst.",
+    "missed_mate_other": "Du hast ein Matt in {{count}} Zügen verpasst.",
+    "hanging_piece": "{{PieceNom}} auf {{square}} ist nicht mehr gedeckt.",
+    "bad_trade": "Schlechter Tausch: {{GaveNom}} wird auf {{square}} geschlagen und du bekommst nur {{gotAccInd}} zurück.",
+    "missed_capture": "Du hast die Gelegenheit verpasst, {{pieceAcc}} auf {{square}} zu schlagen.",
+    "fork": "Dein Gegner kann {{byAccInd}} nach {{bySquare}} ziehen und so {{aAcc}} auf {{aSquare}} und {{bAcc}} auf {{bSquare}} gleichzeitig angreifen (Gabel).",
+    "pin": "{{PieceNom}} auf {{square}} ist von {{byDat}} auf {{bySquare}} an {{backAcc}} auf {{backSquare}} gefesselt und kann nicht wegziehen.",
+    "skewer": "{{ByNom}} auf {{bySquare}} spießt {{pieceAcc}} auf {{square}} auf: Weicht die Figur aus, wird {{backNom}} auf {{backSquare}} geschlagen.",
+    "discovered_attack": "Dein Gegner kann eine Figur wegziehen, sodass {{byNom}} auf {{bySquare}} {{pieceAcc}} auf {{square}} angreift."
+  },
+  "note": {
+    "pending": "Dein Zug wird bewertet…",
+    "failed": "Dieser Zug konnte nicht bewertet werden.",
+    "threat": "Drohung: Dein Gegner spielt {{move}}.",
+    "best": "Besser war: {{move}}.",
+    "line": "Beste Variante: {{line}}."
+  }
+}

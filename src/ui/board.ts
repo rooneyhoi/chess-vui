@@ -4,6 +4,7 @@ import type { DrawShape } from '@lichess-org/chessground/draw';
 import type { Key } from '@lichess-org/chessground/types';
 import type { ChessGame } from '../core/game';
 import type { Color, PromotionPiece, Square } from '../core/types';
+import { t } from '../i18n';
 
 export interface BoardOptions {
   /** Called when the user finishes a legal-looking move (promotion already chosen). */
@@ -15,13 +16,12 @@ export interface SyncOptions {
   movableColor: Color | 'both' | null;
 }
 
-const PROMOTION_CHOICES: { piece: PromotionPiece; glyph: Record<Color, string>; label: string }[] =
-  [
-    { piece: 'q', glyph: { white: '♕', black: '♛' }, label: 'Queen' },
-    { piece: 'r', glyph: { white: '♖', black: '♜' }, label: 'Rook' },
-    { piece: 'b', glyph: { white: '♗', black: '♝' }, label: 'Bishop' },
-    { piece: 'n', glyph: { white: '♘', black: '♞' }, label: 'Knight' },
-  ];
+const PROMOTION_CHOICES: { piece: PromotionPiece; glyph: Record<Color, string> }[] = [
+  { piece: 'q', glyph: { white: '♕', black: '♛' } },
+  { piece: 'r', glyph: { white: '♖', black: '♜' } },
+  { piece: 'b', glyph: { white: '♗', black: '♝' } },
+  { piece: 'n', glyph: { white: '♘', black: '♞' } },
+];
 
 export class BoardView {
   private readonly cg: Api;
@@ -126,7 +126,8 @@ export class BoardView {
       button.type = 'button';
       button.className = `promotion-choice ${color}`;
       button.textContent = choice.glyph[color];
-      button.setAttribute('aria-label', choice.label);
+      button.dataset.piece = choice.piece;
+      button.setAttribute('aria-label', t(`piece.${choice.piece.toUpperCase()}`));
       button.addEventListener('click', () => {
         this.closePromotion();
         this.options.onMove(from, to, choice.piece);

@@ -1,72 +1,73 @@
 import type { MoveAnalysis } from './analysis/types';
 import { ChessGame } from './core/game';
-import type {
-  Color,
-  EndReason,
-  GameStatus,
-  PlayedMove,
-  PromotionPiece,
-  Square,
-} from './core/types';
+import type { Color, GameStatus, PlayedMove, PromotionPiece, Square } from './core/types';
 import { Analyzer, CancelledError } from './engine/analyzer';
 import { DEFAULT_LEVEL_ID, ENGINE_LEVELS } from './engine/levels';
 import { Opponent } from './engine/opponent';
+import {
+  LANGUAGES,
+  LANGUAGE_NAMES,
+  NOTATIONS,
+  currentLanguage,
+  isLanguage,
+  notationSetting,
+  onSettingsChange,
+  setLanguage,
+  setNotationSetting,
+  t,
+  type NotationSetting,
+} from './i18n';
 import { createWorkerTransport } from './engine/transport';
 import { BoardView } from './ui/board';
 import { renderMoveList, renderNoteCard } from './ui/notes';
 
-// Vietnamese only for now; milestone M6 moves every string into the i18n files.
-const LEVEL_NAMES: Record<number, string> = {
-  1: 'Mới học',
-  2: 'Dễ',
-  3: 'Vừa',
-  4: 'Khá',
-  5: 'Giỏi',
-  6: 'Mạnh',
-};
-
-const END_TEXT: Record<EndReason, string> = {
-  checkmate: 'chiếu hết',
-  stalemate: 'hết nước đi (hòa)',
-  threefold: 'lặp lại thế cờ 3 lần (hòa)',
-  fifty_moves: 'luật 50 nước (hòa)',
-  insufficient_material: 'không đủ quân chiếu hết (hòa)',
-};
-
 type ColorChoice = Color | 'random';
 
 export function mountApp(root: HTMLElement): void {
+  const upperFirst = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
   root.innerHTML = `
     <main class="layout">
       <section class="board-column">
+        <div class="settings">
+          <label><span data-i18n="settings.language"></span>
+            <select id="lang">
+              ${LANGUAGES.map((l) => `<option value="${l}">${LANGUAGE_NAMES[l]}</option>`).join('')}
+            </select>
+          </label>
+          <label><span data-i18n="settings.notation"></span>
+            <select id="notation">
+              ${NOTATIONS.map((n) => `<option value="${n}" data-i18n="settings.notation${upperFirst(n)}"></option>`).join('')}
+            </select>
+          </label>
+        </div>
         <form class="setup" id="setup">
-          <label>Trình độ
+          <label><span data-i18n="setup.level"></span>
             <select id="level">
               ${ENGINE_LEVELS.map(
                 (l) =>
-                  `<option value="${l.id}"${l.id === DEFAULT_LEVEL_ID ? ' selected' : ''}>${l.id} · ${LEVEL_NAMES[l.id] ?? ''}</option>`,
+                  `<option value="${l.id}" data-level="${l.id}"${l.id === DEFAULT_LEVEL_ID ? ' selected' : ''}></option>`,
               ).join('')}
             </select>
           </label>
-          <label>Quân của bạn
+          <label><span data-i18n="setup.color"></span>
             <select id="color">
-              <option value="white">Trắng</option>
-              <option value="black">Đen</option>
-              <option value="random">Ngẫu nhiên</option>
+              <option value="white" data-i18n="setup.white"></option>
+              <option value="black" data-i18n="setup.black"></option>
+              <option value="random" data-i18n="setup.random"></option>
             </select>
           </label>
-          <button type="submit">Ván mới</button>
+          <button type="submit" data-i18n="setup.newGame"></button>
         </form>
         <div class="board-wrap" id="board"></div>
         <p class="status" id="status" role="status"></p>
         <div class="controls">
-          <button type="button" id="undo">Đi lại</button>
-          <button type="button" id="flip">Lật bàn</button>
+          <button type="button" id="undo" data-i18n="controls.undo"></button>
+          <button type="button" id="flip" data-i18n="controls.flip"></button>
         </div>
       </section>
-      <aside class="side-panel" id="notes" aria-label="Nhận xét">
+      <aside class="side-panel" id="notes" data-i18n-aria="side.notes">
         <div class="note-card" id="note-card" role="status" aria-live="polite"></div>
-        <h2>Các nước đã đi</h2>
+        <h2 data-i18n="side.moves"></h2>
         <ol class="move-list" id="move-list"></ol>
       </aside>
     </main>`;
@@ -82,6 +83,8 @@ export function mountApp(root: HTMLElement): void {
   const noteCardEl = q('#note-card');
   const levelEl = q<HTMLSelectElement>('#level');
   const colorEl = q<HTMLSelectElement>('#color');
+  const langEl = q<HTMLSelectElement>('#lang');
+  const notationEl = q<HTMLSelectElement>('#notation');
 
   let game = new ChessGame();
   let playerColor: Color = 'white';
@@ -200,24 +203,24 @@ export function mountApp(root: HTMLElement): void {
     if (status.over) {
       statusEl.textContent = resultText(status);
     } else if (engineError && game.turn() !== playerColor) {
-      statusEl.textContent = `Không chạy được engine: ${engineError}. Bấm "Ván mới" để thử lại.`;
+      statusEl.textContent = t('status.engineError', { error: engineError });
     } else if (thinking) {
       statusEl.textContent =
         !opponent && loadPercent !== null
-          ? `Đang tải engine… ${loadPercent}%`
+          ? t('status.loadingEnginePercent', { percent: loadPercent })
           : !opponent
-            ? 'Đang tải engine…'
-            : 'Máy đang nghĩ…';
+            ? t('status.loadingEngine')
+            : t('status.thinking');
     } else {
-      statusEl.textContent = status.check ? 'Đến lượt bạn (đang bị chiếu)' : 'Đến lượt bạn';
+      statusEl.textContent = status.check ? t('status.yourTurnCheck') : t('status.yourTurn');
     }
   }
 
   function resultText(status: GameStatus): string {
-    const how = status.reason ? END_TEXT[status.reason] : '';
-    if (status.result === '1/2-1/2') return `Hòa: ${how}`;
+    const how = status.reason ? t(`end.${status.reason}`) : '';
+    if (status.result === '1/2-1/2') return t('result.draw', { how });
     const playerWon = (status.result === '1-0') === (playerColor === 'white');
-    return `${playerWon ? 'Bạn thắng' : 'Máy thắng'}: ${how}`;
+    return t(playerWon ? 'result.win' : 'result.loss', { how });
   }
 
   function renderMoves(): void {
@@ -305,6 +308,34 @@ export function mountApp(root: HTMLElement): void {
   q('#undo').addEventListener('click', undo);
   q('#flip').addEventListener('click', () => board.flip());
 
+  /** Static labels, level names and the two selects; dynamic text is redrawn by refresh(). */
+  function applyTexts(): void {
+    for (const el of root.querySelectorAll<HTMLElement>('[data-i18n]')) {
+      el.textContent = t(el.dataset.i18n ?? '');
+    }
+    for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-aria]')) {
+      el.setAttribute('aria-label', t(el.dataset.i18nAria ?? ''));
+    }
+    for (const el of root.querySelectorAll<HTMLOptionElement>('option[data-level]')) {
+      el.textContent = `${el.dataset.level} · ${t(`level.${el.dataset.level}`)}`;
+    }
+    langEl.value = currentLanguage();
+    notationEl.value = notationSetting();
+  }
+
+  langEl.addEventListener('change', () => {
+    if (isLanguage(langEl.value)) setLanguage(langEl.value);
+  });
+  notationEl.addEventListener('change', () =>
+    setNotationSetting(notationEl.value as NotationSetting),
+  );
+  // Old notes are data, so changing language or notation simply redraws them.
+  onSettingsChange(() => {
+    applyTexts();
+    refresh();
+  });
+
+  applyTexts();
   refresh();
   // Preload both engines; errors surface when an engine is actually needed.
   void loadOpponent().catch(() => undefined);
