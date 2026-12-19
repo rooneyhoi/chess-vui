@@ -135,7 +135,15 @@
       "threatened": "{{Piece}} của bạn ở {{square}} đang bị đe dọa. Hãy xử lý nguy cơ đó, hoặc tìm nước còn tốt hơn.",
       "castle": "Hãy nghĩ đến sự an toàn của vua và việc đưa xe vào cuộc.",
       "develop": "Hãy phát triển quân: còn quân nhẹ nào chưa rời hàng cuối?",
-      "quiet": "Không có đòn gấp. Hãy cải thiện quân đứng tệ nhất và giữ mọi quân được bảo vệ."
+      "quiet": "Chưa có đòn gấp. Hãy tự kiểm tra thế cờ:",
+      "check": "Hãy xem các nước chiếu: có một nước chiếu đáng đi.",
+      "trade": "Hãy cân nhắc việc đổi quân: có một nước ăn quân đáng đi.",
+      "center": "Hãy nghĩ đến trung tâm: các ô D4, E4, D5, E5 rất quan trọng.",
+      "king_activity": "Đang là tàn cuộc: vua là một quân mạnh. Hãy đưa vua vào cuộc.",
+      "passed_pawn": "Hãy chú ý các tốt thông (không còn tốt địch cản đường): có thể đẩy chúng lên.",
+      "open_file": "Trên bàn có một cột mở. Hãy tìm cách dùng nó.",
+      "improve_piece": "Có một quân đang đứng thụ động. Hãy tìm quân kém hoạt động nhất và đưa nó vào chỗ tốt hơn.",
+      "quiet_none": "Thế cờ yên tĩnh và không có điểm yếu rõ ràng. Hãy tìm nước làm quân hoạt động hơn hoặc mở đầu một kế hoạch."
     },
     "piece": "Hãy chú ý quân được tô sáng: {{piece}} ở {{square}}.",
     "move": "Nước tốt nhất: {{move}} ({{what}}).",
@@ -159,6 +167,13 @@
       "promotion": ", phong thành {{promo}}",
       "check": ", chiếu",
       "mate": ", chiếu hết"
+    },
+    "observation": {
+      "king_not_castled": "Vua của bạn chưa nhập thành.",
+      "undeveloped_other": "Còn {{count}} quân nhẹ chưa rời hàng cuối.",
+      "no_center_pawn": "Bạn chưa có tốt ở trung tâm (D4, E4, D5, E5).",
+      "passive_piece": "{{Piece}} ở {{square}} có rất ít nước đi: nó đang thụ động.",
+      "loose_piece": "{{Piece}} ở {{square}} chưa có quân nào bảo vệ."
     }
   },
   "move": {

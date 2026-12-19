@@ -74,10 +74,68 @@ describe('buildHint', () => {
     expect(h.direction.id).not.toBe('develop');
   });
 
-  it('falls back to a quiet-position hint without inventing a reason', () => {
-    const h = hint('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1', 'e2e4');
-    expect(h.direction.id).toBe('quiet');
+  it('points at the centre for a central pawn move early on', () => {
+    const h = hint('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4');
+    expect(h.direction.id).toBe('center');
     expect(h.why).toBeNull();
+  });
+
+  it('calls a non-mating check a check', () => {
+    expect(hint('4k3/8/8/8/8/8/8/R3K3 w Q - 0 1', 'a1a8').direction.id).toBe('check');
+  });
+
+  it('suggests bringing the king in during an endgame', () => {
+    expect(hint('k7/8/8/8/8/8/8/4K3 w - - 0 1', 'e1e2').direction.id).toBe('king_activity');
+  });
+
+  it('notices a passed pawn only when the moved pawn really is passed', () => {
+    expect(hint('8/8/8/3k4/8/8/4P3/4K3 w - - 0 1', 'e2e3').direction.id).toBe('passed_pawn');
+    // A black pawn on the same file stands in the way.
+    expect(hint('8/4p3/8/3k4/8/8/4P3/4K3 w - - 0 1', 'e2e3').direction.id).not.toBe('passed_pawn');
+  });
+
+  it('mentions an open file for a rook move onto one', () => {
+    const open = hint('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 20', 'a1d1');
+    expect(open.direction.id).toBe('open_file');
+    // The same rook move onto a file with a pawn on it is not an "open file" move.
+    const closed = hint('6k1/3p1ppp/8/8/8/8/5PPP/R5K1 w - - 0 20', 'a1d1');
+    expect(closed.direction.id).not.toBe('open_file');
+  });
+
+  it('suggests a trade for an equal capture, not a win', () => {
+    const h = hint('r2qk3/8/8/8/8/8/8/RK6 w - - 0 1', 'a1a8', cp(0), ['a1a8', 'd8a8']);
+    expect(h.direction.id).toBe('trade');
+    expect(h.why).toBeNull();
+  });
+
+  it('suggests activating a passive piece when the move gains many squares', () => {
+    // The knight on a3 has few moves; on c4 it has many.
+    const h = hint('r1bqk2r/pppp1ppp/2n2n2/4p3/8/N4N2/PPPPPPPP/R1BQKB1R w KQkq - 0 20', 'a3c4');
+    expect(h.direction.id).toBe('improve_piece');
+  });
+
+  it('lists verified remarks for a quiet position instead of a generic sentence', () => {
+    const h = hint('r1bq1rk1/ppp2ppp/2n2n2/3p4/3P4/2N1PN2/PPP2PPP/R1BQ1RK1 w - - 0 8', 'h2h3');
+    expect(h.direction.id).toBe('quiet');
+    const ids = h.direction.observations?.map((o) => o.id);
+    expect(ids).toContain('loose_piece'); // the rook on a1 has no protector
+    expect(ids).toContain('undeveloped'); // the bishop on c1 has not moved
+    expect(ids).not.toContain('king_not_castled'); // the king has castled
+    const loose = h.direction.observations?.find((o) => o.id === 'loose_piece');
+    expect(loose).toMatchObject({ piece: 'R', square: 'a1' });
+    expect(h.direction.observations?.length).toBeLessThanOrEqual(3);
+  });
+
+  it('has no remarks, rather than invented ones, when nothing stands out', () => {
+    // Bare kings and pawns, no rights to castle, nothing loose: the list stays empty.
+    const h = hint('4k3/pp3ppp/8/8/8/8/PP3PPP/4K3 w - - 0 30', 'a2a3');
+    expect(h.direction.id).toBe('quiet');
+    expect(h.direction.observations).toEqual([]);
+  });
+
+  it('reminds about castling while the right is still there', () => {
+    const h = hint('r1bq1rk1/ppp2ppp/2n2n2/3p4/3P4/2N1PN2/PPP1BPPP/R1BQK2R w KQ - 0 8', 'h2h3');
+    expect(h.direction.observations?.map((o) => o.id)).toContain('king_not_castled');
   });
 
   it('numbers the move and keeps the engine line to four plies', () => {

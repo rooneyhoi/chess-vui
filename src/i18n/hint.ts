@@ -1,4 +1,5 @@
 import type { HintData, LineStep } from '../analysis/hints';
+import type { Observation } from '../analysis/themes';
 import { formatScore } from '../analysis/score';
 import type { RankedMove } from '../engine/analyzer';
 import { t } from './index';
@@ -55,10 +56,21 @@ function lineItem(step: LineStep): string {
 
 function directionText(hint: HintData): string {
   const { direction, mover } = hint;
-  return t(`hint.direction.${direction.id}`, {
+  // A quiet position with nothing to point at gets its own sentence instead of an empty list.
+  const id =
+    direction.id === 'quiet' && !direction.observations?.length ? 'quiet_none' : direction.id;
+  return t(`hint.direction.${id}`, {
     ...pieceParams('piece', direction.piece, mover),
     square: direction.square ? squareName(direction.square) : undefined,
     count: direction.mateIn ?? 1,
+  });
+}
+
+function observationText(observation: Observation, mover: HintData['mover']): string {
+  return t(`hint.observation.${observation.id}`, {
+    ...pieceParams('piece', observation.piece, mover),
+    square: observation.square ? squareName(observation.square) : undefined,
+    count: observation.count ?? 1,
   });
 }
 
@@ -91,7 +103,10 @@ export function hintSections(
       });
     }
   };
-  add(1, [directionText(hint)]);
+  add(1, [
+    directionText(hint),
+    ...(hint.direction.observations ?? []).map((o) => `• ${observationText(o, hint.mover)}`),
+  ]);
   add(2, [
     t('hint.piece', {
       ...pieceParams('piece', hint.piece, hint.mover),

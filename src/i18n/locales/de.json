@@ -212,7 +212,15 @@
       "threatened": "{{PieceNom}} auf {{square}} ist bedroht. Kümmere dich darum oder finde etwas noch Besseres.",
       "castle": "Denke an die Sicherheit deines Königs und daran, einen Turm ins Spiel zu bringen.",
       "develop": "Entwickle deine Figuren: Steht noch eine Leichtfigur auf der Grundreihe?",
-      "quiet": "Nichts ist dringend. Verbessere deine schlechteste Figur und halte alles gedeckt."
+      "quiet": "Nichts ist dringend. Prüfe die Stellung selbst:",
+      "check": "Schau dir die Schachgebote an: Eines davon lohnt sich.",
+      "trade": "Überlege einen Tausch: Es gibt einen Schlagzug, der sich lohnt.",
+      "center": "Denke an das Zentrum: Die Felder D4, E4, D5 und E5 sind wichtig.",
+      "king_activity": "Es ist ein Endspiel: Der König ist eine starke Figur. Bringe ihn ins Spiel.",
+      "passed_pawn": "Achte auf Freibauern (kein gegnerischer Bauer kann sie aufhalten): Sie können vorrücken.",
+      "open_file": "Auf dem Brett gibt es eine offene Linie. Finde einen Weg, sie zu nutzen.",
+      "improve_piece": "Eine deiner Figuren steht passiv. Suche die am wenigsten aktive Figur und gib ihr ein besseres Feld.",
+      "quiet_none": "Die Stellung ist ruhig und hat keine klare Schwäche. Suche einen Zug, der eine Figur aktiver macht, oder beginne einen Plan."
     },
     "piece": "Achte auf die markierte Figur: {{pieceNom}} auf {{square}}.",
     "move": "Bester Zug: {{move}} ({{what}}).",
@@ -237,6 +245,14 @@
       "promotion": ", Umwandlung in {{promoAccInd}}",
       "check": ", Schach",
       "mate": ", Schachmatt"
+    },
+    "observation": {
+      "king_not_castled": "Dein König hat noch nicht rochiert.",
+      "undeveloped_one": "{{count}} Leichtfigur steht noch auf der Grundreihe.",
+      "undeveloped_other": "{{count}} Leichtfiguren stehen noch auf der Grundreihe.",
+      "no_center_pawn": "Du hast keinen Bauern im Zentrum (D4, E4, D5, E5).",
+      "passive_piece": "{{PieceNom}} auf {{square}} hat sehr wenige Züge und steht passiv.",
+      "loose_piece": "{{PieceNom}} auf {{square}} wird von keiner Figur gedeckt."
     }
   },
   "move": {

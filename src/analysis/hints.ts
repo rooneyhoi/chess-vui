@@ -3,10 +3,24 @@ import type { Color, Square } from '../core/types';
 import type { Score } from '../engine/uci';
 import { PIECE_VALUE, captureValue, exchangeNet, findMove, materialSwing, playUci } from './board';
 import type { PieceLetter } from './reasons';
+import { isEndgame, isOpenFile, isPassedPawn, mobility, observe, type Observation } from './themes';
 
 /** What to tell the player first. Ordered by how much the position calls for it. */
 export type DirectionId =
-  'mate' | 'in_check' | 'win_material' | 'threatened' | 'castle' | 'develop' | 'quiet';
+  | 'mate'
+  | 'in_check'
+  | 'win_material'
+  | 'threatened'
+  | 'check'
+  | 'castle'
+  | 'develop'
+  | 'center'
+  | 'king_activity'
+  | 'passed_pawn'
+  | 'open_file'
+  | 'improve_piece'
+  | 'trade'
+  | 'quiet';
 
 /** Why the best move is good, only where the board and the engine line can prove it. */
 export type WhyId = 'mate' | 'win_material' | 'threatened_safe' | 'castle' | 'develop';
@@ -40,7 +54,14 @@ export interface HintData {
   to: Square;
   piece: PieceLetter;
   san: string;
-  direction: { id: DirectionId; mateIn?: number; piece?: PieceLetter; square?: Square };
+  direction: {
+    id: DirectionId;
+    mateIn?: number;
+    piece?: PieceLetter;
+    square?: Square;
+    /** Verified remarks about the position, only for a quiet one. */
+    observations?: Observation[];
+  };
   why: { id: WhyId; mateIn?: number; piece?: PieceLetter; square?: Square } | null;
   /** The engine's line from this position, best move first, at most 4 plies. */
   line: LineStep[];
@@ -143,6 +164,11 @@ export function buildHint(fen: string, input: HintInput): HintData | null {
   const winsMaterial = captureGain >= 1 || materialSwing(fen, input.pv, LINE_PLIES) >= 2;
   const threat = mostThreatened(fen, moverSide);
   const homeRank = moverSide === 'w' ? '1' : '8';
+  const bestIsCheck = best.san.endsWith('+');
+  const isCenterPawn =
+    best.piece === 'p' && ['d4', 'e4', 'd5', 'e5'].includes(best.to) && ply <= 30;
+  const quietPieceMove =
+    !best.captured && !bestIsCheck && !best.san.startsWith('O-O') && /[nbrq]/.test(best.piece);
   const develops =
     (best.piece === 'n' || best.piece === 'b') &&
     best.from.endsWith(homeRank) &&
@@ -165,14 +191,34 @@ export function buildHint(fen: string, input: HintInput): HintData | null {
     if (after.get(square) && exchangeNet(after, square) < 1) {
       why = { id: 'threatened_safe', piece: threat.piece, square };
     }
+  } else if (bestIsCheck) {
+    direction = { id: 'check' };
   } else if (best.san.startsWith('O-O')) {
     direction = { id: 'castle' };
     why = { id: 'castle' };
   } else if (develops) {
     direction = { id: 'develop' };
     why = { id: 'develop', piece: letter(best.piece) };
+  } else if (isCenterPawn) {
+    direction = { id: 'center' };
+  } else if (best.piece === 'k' && !best.captured && isEndgame(start)) {
+    direction = { id: 'king_activity' };
+  } else if (best.piece === 'p' && isPassedPawn(after, best.to as Square, mover)) {
+    direction = { id: 'passed_pawn' };
+  } else if (best.piece === 'r' && !best.captured && isOpenFile(after, best.to[0] as string)) {
+    direction = { id: 'open_file' };
+  } else if (best.captured) {
+    direction = { id: 'trade' };
+  } else if (
+    quietPieceMove &&
+    mobility(start, best.from as Square, moverSide) <= 4 &&
+    mobility(after, best.to as Square, moverSide) -
+      mobility(start, best.from as Square, moverSide) >=
+      3
+  ) {
+    direction = { id: 'improve_piece' };
   } else {
-    direction = { id: 'quiet' };
+    direction = { id: 'quiet', observations: observe(fen, ply) };
   }
 
   return {

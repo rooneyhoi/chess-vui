@@ -358,3 +358,58 @@ describe('describing the engine line in words', () => {
     );
   });
 });
+
+describe('where-to-look hint (step 1)', () => {
+  const QUIET = 'r1bq1rk1/ppp2ppp/2n2n2/3p4/3P4/2N1PN2/PPP2PPP/R1BQ1RK1 w - - 0 8';
+  const quiet = () =>
+    buildHint(QUIET, {
+      bestMove: 'h2h3',
+      score: { kind: 'cp', value: 10 },
+      pv: ['h2h3'],
+    }) as HintData;
+
+  it('lists what it found on the board in a quiet position, in each language', () => {
+    const expected = {
+      vi: [
+        'Chưa có đòn gấp. Hãy tự kiểm tra thế cờ:',
+        '• Xe trắng ở A1 chưa có quân nào bảo vệ.',
+        '• Còn 1 quân nhẹ chưa rời hàng cuối.',
+      ],
+      en: [
+        'Nothing urgent. Check the position yourself:',
+        '• Your white rook on A1 is not protected by any piece.',
+        '• 1 minor piece has not left the back rank yet.',
+      ],
+      de: [
+        'Nichts ist dringend. Prüfe die Stellung selbst:',
+        '• Der weiße Turm auf A1 wird von keiner Figur gedeckt.',
+        '• 1 Leichtfigur steht noch auf der Grundreihe.',
+      ],
+    } as const;
+    for (const lang of ['vi', 'en', 'de'] as const) {
+      setLanguage(lang);
+      expect(hintSections(quiet(), 1, null)[0]?.lines, lang).toEqual(expected[lang]);
+    }
+  });
+
+  it('says so plainly when there is nothing to point at', () => {
+    const calm = buildHint('4k3/pp3ppp/8/8/8/8/PP3PPP/4K3 w - - 0 30', {
+      bestMove: 'a2a3',
+      score: { kind: 'cp', value: 0 },
+      pv: ['a2a3'],
+    }) as HintData;
+    expect(hintSections(calm, 1, null)[0]?.lines).toEqual([
+      'Thế cờ yên tĩnh và không có điểm yếu rõ ràng. Hãy tìm nước làm quân hoạt động hơn hoặc mở đầu một kế hoạch.',
+    ]);
+  });
+
+  it('never shows the old empty advice any more', () => {
+    for (const lang of ['vi', 'en', 'de'] as const) {
+      setLanguage(lang);
+      const text = hintSections(quiet(), 1, null)
+        .flatMap((s) => s.lines)
+        .join(' ');
+      expect(text).not.toMatch(/worst-placed|đứng tệ nhất|schlechteste Figur/);
+    }
+  });
+});

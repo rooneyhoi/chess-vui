@@ -138,7 +138,15 @@
       "threatened": "Your {{piece}} on {{square}} is under threat. Deal with it, or find something even better.",
       "castle": "Think about your king's safety and getting a rook into the game.",
       "develop": "Develop your pieces: is there a minor piece that has not left the back rank?",
-      "quiet": "There is nothing urgent. Improve your worst-placed piece and keep everything protected."
+      "quiet": "Nothing urgent. Check the position yourself:",
+      "check": "Look at the checks: there is a check worth playing.",
+      "trade": "Consider a trade: there is a capture worth playing.",
+      "center": "Think about the centre: the squares D4, E4, D5 and E5 matter.",
+      "king_activity": "This is an endgame: the king is a strong piece. Bring it into play.",
+      "passed_pawn": "Look at the passed pawns (no enemy pawn can stop them): they can advance.",
+      "open_file": "There is an open file on the board. Find a way to use it.",
+      "improve_piece": "One of your pieces is passive. Find the least active piece and give it a better square.",
+      "quiet_none": "The position is quiet and has no clear weakness. Look for a move that makes a piece more active, or start a plan."
     },
     "piece": "Look at the highlighted piece: your {{piece}} on {{square}}.",
     "move": "Best move: {{move}} ({{what}}).",
@@ -163,6 +171,14 @@
       "promotion": ", promoting to a {{promo}}",
       "check": ", check",
       "mate": ", checkmate"
+    },
+    "observation": {
+      "king_not_castled": "Your king has not castled yet.",
+      "undeveloped_one": "{{count}} minor piece has not left the back rank yet.",
+      "undeveloped_other": "{{count}} minor pieces have not left the back rank yet.",
+      "no_center_pawn": "You have no pawn in the centre (D4, E4, D5, E5).",
+      "passive_piece": "Your {{piece}} on {{square}} has very few moves: it is passive.",
+      "loose_piece": "Your {{piece}} on {{square}} is not protected by any piece."
     }
   },
   "move": {
