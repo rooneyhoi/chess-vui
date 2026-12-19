@@ -8,7 +8,8 @@
     "notationAuto": "Follow language",
     "notationEnglish": "K Q R B N (English)",
     "notationGerman": "K D T L S (German)",
-    "evalBar": "Show the evaluation bar"
+    "evalBar": "Show the evaluation bar",
+    "opening": "Recognise the opening"
   },
   "setup": {
     "level": "Level",
@@ -34,6 +35,28 @@
     "backTitle": "Look at the previous move (does not change the game)",
     "nextTitle": "Look at the next move (does not change the game)",
     "undoTitle": "Take back your move and the engine’s reply"
+  },
+  "opening": {
+    "line": "Opening: {{name}} ({{eco}})",
+    "lineOut": "Opening: {{name}} ({{eco}}), until move {{move}}",
+    "partial": "Variation names stay in English.",
+    "title": "Opening name from the lichess database: {{english}}"
+  },
+  "scenario": {
+    "title": "What comes next",
+    "book": "From the book",
+    "bookHint": "Moves that lead to a named opening. Not ranked: the data has no popularity.",
+    "bookEmpty": "No move from this position leads to a named opening.",
+    "bookItem": "{{san}}: {{name}} ({{eco}})",
+    "bookMore_one": "…and {{count}} more move.",
+    "bookMore_other": "…and {{count}} more moves.",
+    "engine": "Engine suggests",
+    "engineHint": "The best sequence according to Stockfish. This is the engine's opinion, not opening theory.",
+    "loading": "Calculating…",
+    "failed": "Could not work out a sequence.",
+    "over": "The game is over.",
+    "white": "White",
+    "black": "Black"
   },
   "side": {
     "notes": "Feedback",

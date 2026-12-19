@@ -34,6 +34,7 @@ void i18next.init({
 
 let notation: NotationSetting = 'auto';
 let evalBarShown = true;
+let openingShown = true;
 const listeners = new Set<() => void>();
 
 function notify(): void {
@@ -81,6 +82,17 @@ export function showEvalBar(): boolean {
   return evalBarShown;
 }
 
+export function showOpening(): boolean {
+  return openingShown;
+}
+
+export function setShowOpening(value: boolean): void {
+  if (value === openingShown) return;
+  openingShown = value;
+  saveSettings();
+  notify();
+}
+
 export function setShowEvalBar(value: boolean): void {
   if (value === evalBarShown) return;
   evalBarShown = value;
@@ -117,7 +129,12 @@ function saveSettings(): void {
   try {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify({ language: currentLanguage(), notation, evalBar: evalBarShown }),
+      JSON.stringify({
+        language: currentLanguage(),
+        notation,
+        evalBar: evalBarShown,
+        opening: openingShown,
+      }),
     );
   } catch {
     // Private mode or storage disabled: the choice just does not survive a reload.
@@ -126,7 +143,7 @@ function saveSettings(): void {
 
 /** Applies the saved choices, or the browser language on the first visit. Call once at start-up. */
 export function initSettings(): void {
-  let saved: { language?: unknown; notation?: unknown; evalBar?: unknown } = {};
+  let saved: { language?: unknown; notation?: unknown; evalBar?: unknown; opening?: unknown } = {};
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as typeof saved;
   } catch {
@@ -136,6 +153,7 @@ export function initSettings(): void {
     ? saved.language
     : detectLanguage(typeof navigator !== 'undefined' ? (navigator.languages ?? []) : []);
   if (typeof saved.evalBar === 'boolean') evalBarShown = saved.evalBar;
+  if (typeof saved.opening === 'boolean') openingShown = saved.opening;
   if (NOTATIONS.includes(saved.notation as NotationSetting)) {
     notation = saved.notation as NotationSetting;
   }
@@ -147,16 +165,18 @@ export interface SettingsData {
   language?: string;
   notation?: string;
   evalBar?: boolean;
+  opening?: boolean;
 }
 
 /** The current choices, for a backup. */
 export function currentSettings(): SettingsData {
-  return { language: currentLanguage(), notation, evalBar: evalBarShown };
+  return { language: currentLanguage(), notation, evalBar: evalBarShown, opening: openingShown };
 }
 
 /** Applies choices read from a backup; unknown or missing values are ignored. */
 export function applySettings(data: SettingsData): void {
   if (typeof data.evalBar === 'boolean') evalBarShown = data.evalBar;
+  if (typeof data.opening === 'boolean') openingShown = data.opening;
   if (NOTATIONS.includes(data.notation as NotationSetting)) {
     notation = data.notation as NotationSetting;
   }

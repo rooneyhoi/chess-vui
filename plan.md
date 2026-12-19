@@ -97,3 +97,5 @@ Phần A (M9) không còn câu hỏi mở nên là việc đầu tiên khi bắt
 ## 8. Tiến độ
 
 Phần A (M9) đã làm xong ngày 2026-12-19, commit cục bộ, chưa push. Khác với kế hoạch ở hai chỗ: A4 chỉ báo mất quân và chiếu hết (chiếu đơn thuần đã nằm trong mô tả nước đi "…, chiếu", không phải là thiệt hại), và `observe()` chưa dùng vì chưa có ca nào cần. Bản dịch tiếng Anh và tiếng Đức của các câu mới cần người bản ngữ rà soát. Phần B (M10) chưa bắt đầu.
+
+Phần B (M10) đã làm xong ngày 2026-12-19, commit cục bộ, chưa push. Số đo: gói dữ liệu 474 KB, khoảng 75 KB sau gzip, tách thành chunk riêng nên không làm chậm lần hiển thị đầu; 3.865 thế cờ, không có thế nào trùng. Trong 149 họ khai cuộc, 14 dòng (12 họ nhỏ, như Blumenfeld Countergambit, Slav Indian) chưa có bản dịch họ và hiện tên tiếng Anh nguyên vẹn; chỉ 238 trên 3.865 tên dịch trọn vẹn, còn lại phần biến thể giữ tiếng Anh như đã chốt. Một hạn chế đã thấy khi chạy thật: danh sách "Theo sách" xếp theo mã ECO nên ở các thế đầu có nhiều nước hiếm (ví dụ Ke2 sau 1.e4 c5) đứng trên nước phổ biến; muốn gọn hơn thì phải thêm số dòng lý thuyết đi qua mỗi nước vào dữ liệu, chưa làm vì kế hoạch ghi rõ là không xếp hạng.

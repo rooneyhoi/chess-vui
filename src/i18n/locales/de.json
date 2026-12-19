@@ -8,7 +8,8 @@
     "notationAuto": "Wie die Sprache",
     "notationEnglish": "K Q R B N (Englisch)",
     "notationGerman": "K D T L S (Deutsch)",
-    "evalBar": "Bewertungsbalken anzeigen"
+    "evalBar": "Bewertungsbalken anzeigen",
+    "opening": "Eröffnung erkennen"
   },
   "setup": {
     "level": "Stufe",
@@ -34,6 +35,28 @@
     "backTitle": "Vorherigen Zug ansehen (ändert die Partie nicht)",
     "nextTitle": "Nächsten Zug ansehen (ändert die Partie nicht)",
     "undoTitle": "Deinen Zug und die Antwort der Engine zurücknehmen"
+  },
+  "opening": {
+    "line": "Eröffnung: {{name}} ({{eco}})",
+    "lineOut": "Eröffnung: {{name}} ({{eco}}), bis Zug {{move}}",
+    "partial": "Variantennamen bleiben auf Englisch.",
+    "title": "Eröffnungsname aus der lichess-Datenbank (Englisch): {{english}}"
+  },
+  "scenario": {
+    "title": "Wie es weitergehen kann",
+    "book": "Aus dem Buch",
+    "bookHint": "Züge, die zu einer benannten Eröffnung führen. Nicht gereiht: die Daten enthalten keine Häufigkeit.",
+    "bookEmpty": "Von dieser Stellung führt kein Zug zu einer benannten Eröffnung.",
+    "bookItem": "{{san}}: {{name}} ({{eco}})",
+    "bookMore_one": "…und {{count}} weiterer Zug.",
+    "bookMore_other": "…und {{count}} weitere Züge.",
+    "engine": "Vorschlag der Engine",
+    "engineHint": "Die beste Zugfolge laut Stockfish. Das ist die Meinung der Engine, keine Eröffnungstheorie.",
+    "loading": "Wird berechnet…",
+    "failed": "Die Zugfolge konnte nicht berechnet werden.",
+    "over": "Die Partie ist beendet.",
+    "white": "Weiß",
+    "black": "Schwarz"
   },
   "side": {
     "notes": "Rückmeldung",

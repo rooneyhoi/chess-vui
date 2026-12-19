@@ -439,6 +439,13 @@ button:focus-visible {
   margin: 2px 0;
 }
 
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 16px;
+}
+
 .check {
   justify-self: center;
   display: flex;
@@ -708,4 +715,46 @@ dialog.modal::backdrop {
 
 .puzzle-result p {
   margin: 0 0 4px;
+}
+
+/* Opening name under the status line */
+.opening {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.opening-notice {
+  color: var(--muted);
+}
+
+/* What comes next */
+.scenario {
+  border: 1px solid #4a4743;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.scenario summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.scenario h3 {
+  margin: 12px 0 2px;
+  font-size: 1rem;
+  color: var(--accent);
+}
+
+.scenario-note {
+  margin: 2px 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.scenario-list {
+  margin: 4px 0;
+  padding-left: 1.4em;
 }

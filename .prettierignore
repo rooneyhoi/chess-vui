@@ -5,3 +5,5 @@ public
 package-lock.json
 LICENSE
 docs/spec.md
+src/openings/openings.json
+data

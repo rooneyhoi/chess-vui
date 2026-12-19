@@ -17,7 +17,9 @@ import {
   setLanguage,
   setNotationSetting,
   setShowEvalBar,
+  setShowOpening,
   showEvalBar,
+  showOpening,
   t,
   type NotationSetting,
 } from './i18n';
@@ -30,6 +32,9 @@ import { openBackupDialog, openImportDialog, reminderDue } from './ui/datadialog
 import { downloadFile } from './ui/modal';
 import { SummaryDialog } from './ui/summary';
 import { EvalBar } from './ui/evalbar';
+import { findOpening, loadOpenings } from './openings';
+import { openingLine } from './i18n/opening';
+import { ScenarioPanel } from './ui/scenario';
 import { HintPanel, type HintSource } from './ui/hints';
 import { renderMoveList, renderNoteCard } from './ui/notes';
 
@@ -106,6 +111,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
           <div class="file-labels" id="file-labels" aria-hidden="true"></div>
         </div>
         <p class="status" id="status" role="status"></p>
+        <p class="opening" id="opening" hidden></p>
         <div class="controls">
           <button type="button" id="back" data-i18n="controls.back" data-i18n-title="controls.backTitle"></button>
           <div class="controls-mid">
@@ -114,10 +120,14 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
           </div>
           <button type="button" id="next" data-i18n="controls.next" data-i18n-title="controls.nextTitle"></button>
         </div>
-        <label class="check"><input type="checkbox" id="evalbar-toggle" /><span data-i18n="settings.evalBar"></span></label>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="evalbar-toggle" /><span data-i18n="settings.evalBar"></span></label>
+          <label class="check"><input type="checkbox" id="opening-toggle" /><span data-i18n="settings.opening"></span></label>
+        </div>
       </div>
       <div class="side">
         <section class="hint-panel" id="hint-panel" data-i18n-aria="hint.title"></section>
+        <details class="scenario" id="scenario"></details>
         <aside class="side-panel" id="notes" data-i18n-aria="side.notes">
           <div class="note-card" id="note-card" role="status" aria-live="polite"></div>
           <h2 data-i18n="side.moves"></h2>
@@ -140,6 +150,8 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   const langEl = q<HTMLSelectElement>('#lang');
   const notationEl = q<HTMLSelectElement>('#notation');
   const evalToggleEl = q<HTMLInputElement>('#evalbar-toggle');
+  const openingToggleEl = q<HTMLInputElement>('#opening-toggle');
+  const openingEl = q('#opening');
   const colEl = q('.board-col');
   const reminderEl = q<HTMLButtonElement>('#backup-reminder');
   const exportEl = q<HTMLButtonElement>('#tool-export');
@@ -348,6 +360,10 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
   });
 
   const hints = new HintPanel(q('#hint-panel'), board, hintSource);
+  const scenario = new ScenarioPanel(q<HTMLDetailsElement>('#scenario'), {
+    openings: loadOpenings,
+    line: async (fen) => (await (await loadAnalyzer()).evaluate(fen)).pv,
+  });
 
   function playerToMove(): boolean {
     return viewPly === null && !game.status().over && !thinking && game.turn() === playerColor;
@@ -371,8 +387,10 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
     renderStatus();
     renderMoves();
     renderNotes();
+    renderOpening();
     updateEvalBar();
     hints.update(shownFen(), playerToMove());
+    scenario.update(shownFen());
     exportEl.disabled = game.ply() === 0;
     backEl.disabled = (viewPly ?? game.ply()) === 0;
     nextEl.disabled = viewPly === null;
@@ -406,6 +424,36 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
         if (token === generation && fen === shownFen()) evalBar.set(result.score, turn);
       })
       .catch(() => undefined);
+  }
+
+  /** The opening line under the status. The data loads on first use, so the first paint is not delayed. */
+  function renderOpening(): void {
+    if (!showOpening()) {
+      openingEl.hidden = true;
+      return;
+    }
+    const token = generation;
+    const moves = game.history().slice(0, viewPly ?? game.ply());
+    const start = game.startFen();
+    void loadOpenings()
+      .then((db) => {
+        if (token !== generation || !showOpening()) return;
+        const line = openingLine(findOpening(moves, db, start));
+        openingEl.hidden = !line;
+        openingEl.replaceChildren();
+        if (!line) return;
+        openingEl.title = line.title;
+        openingEl.append(line.text);
+        if (line.notice) {
+          const note = document.createElement('span');
+          note.className = 'opening-notice';
+          note.textContent = ` ${line.notice}`;
+          openingEl.append(note);
+        }
+      })
+      .catch(() => {
+        openingEl.hidden = true;
+      });
   }
 
   function renderStatus(): void {
@@ -654,6 +702,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
     }
     evalBar.render();
     evalToggleEl.checked = showEvalBar();
+    openingToggleEl.checked = showOpening();
     colEl.classList.toggle('no-bar', !showEvalBar());
     langEl.value = currentLanguage();
     notationEl.value = notationSetting();
@@ -663,6 +712,7 @@ export async function mountApp(root: HTMLElement, options: AppOptions = {}): Pro
     if (isLanguage(langEl.value)) setLanguage(langEl.value);
   });
   evalToggleEl.addEventListener('change', () => setShowEvalBar(evalToggleEl.checked));
+  openingToggleEl.addEventListener('change', () => setShowOpening(openingToggleEl.checked));
   notationEl.addEventListener('change', () =>
     setNotationSetting(notationEl.value as NotationSetting),
   );

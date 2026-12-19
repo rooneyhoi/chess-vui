@@ -8,7 +8,8 @@
     "notationAuto": "Theo ngôn ngữ",
     "notationEnglish": "K Q R B N (Anh)",
     "notationGerman": "K D T L S (Đức)",
-    "evalBar": "Hiện thanh lợi thế"
+    "evalBar": "Hiện thanh lợi thế",
+    "opening": "Nhận diện khai cuộc"
   },
   "setup": {
     "level": "Trình độ",
@@ -34,6 +35,27 @@
     "backTitle": "Xem lại nước trước (không đổi ván)",
     "nextTitle": "Xem nước sau (không đổi ván)",
     "undoTitle": "Đi lại: xoá nước của bạn và nước đáp của máy"
+  },
+  "opening": {
+    "line": "Khai cuộc: {{name}} ({{eco}})",
+    "lineOut": "Khai cuộc: {{name}} ({{eco}}), đến nước {{move}}",
+    "partial": "Tên biến thể giữ tiếng Anh.",
+    "title": "Tên khai cuộc theo cơ sở dữ liệu lichess (tiếng Anh): {{english}}"
+  },
+  "scenario": {
+    "title": "Kịch bản tiếp theo",
+    "book": "Theo sách",
+    "bookHint": "Các nước dẫn tới một khai cuộc có tên. Không xếp hạng: dữ liệu không có độ phổ biến.",
+    "bookEmpty": "Không có nước nào từ thế này dẫn tới một khai cuộc có tên.",
+    "bookItem": "{{san}}: {{name}} ({{eco}})",
+    "bookMore_other": "…và {{count}} nước nữa.",
+    "engine": "Máy đề nghị",
+    "engineHint": "Chuỗi nước tốt nhất theo Stockfish. Đây là ý kiến của máy, không phải lý thuyết khai cuộc.",
+    "loading": "Đang tính…",
+    "failed": "Không tính được chuỗi nước.",
+    "over": "Ván đã kết thúc.",
+    "white": "Trắng",
+    "black": "Đen"
   },
   "side": {
     "notes": "Nhận xét",
