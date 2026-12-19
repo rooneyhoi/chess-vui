@@ -9,6 +9,9 @@ import { UciEngine, type EngineTransport, type Score, type SearchLimits } from '
  * [Inference] Same budget for the "before" and "after" searches, so the two scores are comparable.
  * Whichever limit is hit first ends the search: depth on a fast desktop, time on a slow phone.
  */
+/** How many moves of the opponent's answer are kept with an analysis. */
+const REPLY_PLIES = 3;
+
 export const ANALYSIS_LIMITS: SearchLimits = { depth: 14, movetime: 1500 };
 
 export interface PositionEval {
@@ -145,6 +148,7 @@ export class Analyzer {
       playedBest,
     });
     const bestLine = uciLineToSan(move.fenBefore, before.pv, 6);
+    const replyLine = after ? uciLineToSan(move.fenAfter, after.pv, REPLY_PLIES) : [];
     const reason =
       result.grade === 'good' || !after
         ? null
@@ -169,6 +173,7 @@ export class Analyzer {
       bestMove: before.bestMove,
       bestSan: bestLine[0] ?? null,
       bestLine,
+      replyLine: replyLine.length > 0 ? replyLine : undefined,
       fenBefore: move.fenBefore,
       grade: result.grade,
       evalBefore: result.evalBefore,

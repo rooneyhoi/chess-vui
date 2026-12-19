@@ -1,4 +1,4 @@
-import { Chess } from 'chess.js';
+import { Chess, type Move } from 'chess.js';
 import type { Color, Square } from '../core/types';
 import type { Score } from '../engine/uci';
 import { PIECE_VALUE, captureValue, exchangeNet, findMove, materialSwing, playUci } from './board';
@@ -114,16 +114,37 @@ function mostThreatened(
   return found ? { piece: found.piece, square: found.square } : null;
 }
 
-/** Plays the engine line on a copy of the board and records what each move does. */
-function describeLine(fen: string, uciMoves: string[]): LineStep[] {
-  const chess = new Chess(fen);
+/**
+ * Plays a line on a copy of the board and records what each move does. The moves are UCI (engine
+ * lines) or SAN (stored lines). `firstSide` says who plays the first move; the sides alternate. Stops
+ * at the first move that is not legal, so a bad line never throws.
+ */
+export function describeMoves(
+  fen: string,
+  moves: string[],
+  notation: 'uci' | 'san',
+  firstSide: LineStep['side'] = 'you',
+  maxPlies = LINE_PLIES,
+): LineStep[] {
+  let chess: Chess;
+  try {
+    chess = new Chess(fen);
+  } catch {
+    return [];
+  }
   const steps: LineStep[] = [];
-  for (const uci of uciMoves.slice(0, LINE_PLIES)) {
-    const move = playUci(chess, uci);
+  for (const text of moves.slice(0, maxPlies)) {
+    let move: Move | null;
+    try {
+      move = notation === 'uci' ? playUci(chess, text) : chess.move(text);
+    } catch {
+      move = null;
+    }
     if (!move) break;
+    const mine = (steps.length % 2 === 0) === (firstSide === 'you');
     steps.push({
       san: move.san,
-      side: steps.length % 2 === 0 ? 'you' : 'opponent',
+      side: mine ? 'you' : 'opponent',
       color: move.color === 'w' ? 'white' : 'black',
       piece: letter(move.piece),
       from: move.from as Square,
@@ -138,6 +159,9 @@ function describeLine(fen: string, uciMoves: string[]): LineStep[] {
   }
   return steps;
 }
+
+const describeLine = (fen: string, uciMoves: string[]): LineStep[] =>
+  describeMoves(fen, uciMoves, 'uci');
 
 /**
  * Builds the language-neutral hint for the side to move from the engine's answer. Returns null when

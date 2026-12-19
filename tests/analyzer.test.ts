@@ -31,6 +31,16 @@ describe('Analyzer with the real engine', () => {
     expect(result.san).toBe('e4');
     expect(result.bestSan).toMatch(/^[a-hNBRQK]/);
     expect(result.bestLine.length).toBeGreaterThan(1);
+    // The best move was played, so there is no second search and no reply line to keep.
+    expect(result.replyLine).toBeUndefined();
+  }, 30_000);
+
+  it('keeps the opponent reply to a bad move, at most three moves of SAN', async () => {
+    // 1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6?? 4.Qxf7#
+    const move = lastMoveOf(['e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6']);
+    const result = await analyzer.analyzeMove(move);
+    expect(result.replyLine?.[0]).toBe('Qxf7#');
+    expect(result.replyLine?.length).toBeLessThanOrEqual(3);
   }, 30_000);
 
   it('flags allowing a one-move checkmate as a blunder', async () => {

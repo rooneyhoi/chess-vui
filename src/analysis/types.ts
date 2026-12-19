@@ -18,6 +18,11 @@ export interface MoveAnalysis {
   bestSan: string | null;
   /** Engine line from the position before the move, as SAN (best move first). */
   bestLine: string[];
+  /**
+   * The opponent's best answer to the move played, as SAN, at most 3 moves (the reply first). Absent
+   * in analyses stored before it was recorded, for good moves, and when the best move was played.
+   */
+  replyLine?: string[];
   fenBefore: string;
   grade: Grade;
   evalBefore: number;

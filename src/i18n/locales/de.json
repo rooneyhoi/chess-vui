@@ -166,8 +166,16 @@
     "pending": "Dein Zug wird bewertet…",
     "failed": "Dieser Zug konnte nicht bewertet werden.",
     "threat": "Drohung: Dein Gegner spielt {{move}}.",
-    "best": "Besser war: {{move}}.",
-    "line": "Beste Variante: {{line}}."
+    "best": "Besser war: {{What}} ({{san}}).",
+    "best_plain": "Besser war: {{move}}.",
+    "line_head": "Beste Variante:",
+    "line": "Beste Variante: {{line}}.",
+    "reply": "Beste Antwort deines Gegners: {{What}} ({{san}}).",
+    "risk_piece": "Risiko: Dein Gegner antwortet: {{What}} ({{san}}). Danach verlierst du {{pieceAcc}} auf {{square}}.",
+    "risk_net_one": "Risiko: Dein Gegner antwortet: {{What}} ({{san}}). Nach dem Abtausch liegst du {{count}} Materialpunkt zurück.",
+    "risk_net_other": "Risiko: Dein Gegner antwortet: {{What}} ({{san}}). Nach dem Abtausch liegst du {{count}} Materialpunkte zurück.",
+    "risk_mate": "Risiko: Dein Gegner antwortet: {{What}} ({{san}}). Du wirst in wenigen Zügen mattgesetzt.",
+    "risk_none": "Die Engine bewertet die Stellung nach diesem Zug etwa {{pawns}} Bauern schlechter für dich, sieht aber in den nächsten Zügen keine konkrete Taktik."
   },
   "colored": {
     "white": {

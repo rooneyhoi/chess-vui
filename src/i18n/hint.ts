@@ -3,7 +3,7 @@ import type { Observation } from '../analysis/themes';
 import { formatScore } from '../analysis/score';
 import type { RankedMove } from '../engine/analyzer';
 import { t } from './index';
-import { pieceParams, squareName } from './note';
+import { pieceParams, squareName, upperFirst } from './pieces';
 import { localizeSan } from './notation';
 
 export const HINT_STEPS = 4;
@@ -15,8 +15,6 @@ export interface HintSection {
   title: string;
   lines: string[];
 }
-
-const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * One move in words: which piece (with its colour), from where, to where, what it takes, and
@@ -44,7 +42,7 @@ export function describeStep(step: LineStep): string {
   return text;
 }
 
-function lineItem(step: LineStep): string {
+export function lineItem(step: LineStep): string {
   const what = describeStep(step);
   return t('hint.step.item', {
     who: t(`hint.step.${step.side}`),

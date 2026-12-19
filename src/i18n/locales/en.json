@@ -92,8 +92,16 @@
     "pending": "Grading your move…",
     "failed": "This move could not be graded.",
     "threat": "Threat: your opponent plays {{move}}.",
-    "best": "Better was: {{move}}.",
-    "line": "Best line: {{line}}."
+    "best": "Better was: {{what}} ({{san}}).",
+    "best_plain": "Better was: {{move}}.",
+    "line_head": "Best line:",
+    "line": "Best line: {{line}}.",
+    "reply": "Your opponent's best reply: {{what}} ({{san}}).",
+    "risk_piece": "Risk: your opponent replies: {{what}} ({{san}}). You then lose your {{piece}} on {{square}}.",
+    "risk_net_one": "Risk: your opponent replies: {{what}} ({{san}}). After the exchanges you are {{count}} point of material down.",
+    "risk_net_other": "Risk: your opponent replies: {{what}} ({{san}}). After the exchanges you are {{count}} points of material down.",
+    "risk_mate": "Risk: your opponent replies: {{what}} ({{san}}). You get checkmated within a few moves.",
+    "risk_none": "The engine rates the position after this move about {{pawns}} pawns worse for you, but it sees no concrete tactic in the next few moves."
   },
   "colored": {
     "white": {

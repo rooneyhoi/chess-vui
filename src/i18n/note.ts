@@ -1,39 +1,15 @@
+import { Chess } from 'chess.js';
+import { consequence } from '../analysis/consequence';
+import { describeMoves } from '../analysis/hints';
 import type { MoveAnalysis } from '../analysis/types';
 import type { Color } from '../core/types';
-import type { PieceLetter, PieceOn, Reason } from '../analysis/reasons';
-import { hasKey, t } from './index';
+import type { PieceOn, Reason } from '../analysis/reasons';
+import { describeStep, lineItem } from './hint';
+import { t } from './index';
 import { localizeSan } from './notation';
+import { pieceParams, squareName, upperFirst } from './pieces';
 
-const upperFirst = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** Grammatical forms some languages need (German: der/den/dem/einen). Others use the bare name. */
-const FORMS = ['Nom', 'Acc', 'Dat', 'AccInd'] as const;
-
-/**
- * Template parameters for one piece role, e.g. role "by": `by`, `By` (sentence start),
- * `byNom`, `ByNom`, `byAcc`, `byDat`, `byAccInd`. Names always include the colour ("white knight").
- * A form missing from the language falls back to the bare coloured name, so English and
- * Vietnamese need no extra keys.
- */
-export function pieceParams(
-  role: string,
-  letter: PieceLetter | undefined,
-  color: Color,
-): Record<string, string> {
-  if (!letter) return {};
-  const bare = t(`colored.${color}.${letter}`);
-  const params: Record<string, string> = { [role]: bare, [upperFirst(role)]: upperFirst(bare) };
-  for (const form of FORMS) {
-    const key = `pieceForm.${form.charAt(0).toLowerCase()}${form.slice(1)}.${color}.${letter}`;
-    const word = hasKey(key) ? t(key) : bare;
-    params[`${role}${form}`] = word;
-    params[`${upperFirst(role)}${form}`] = upperFirst(word);
-  }
-  return params;
-}
-
-/** Squares are shown as on the board labels: "F3". Moves (SAN) keep their usual lower case. */
-export const squareName = (square: string): string => square.toUpperCase();
+export { pieceParams, squareName };
 
 function squareParam(role: string, on: PieceOn | undefined): Record<string, string> {
   return on ? { [`${role}Square`]: squareName(on.square) } : {};
@@ -95,21 +71,97 @@ function threatMove(analysis: MoveAnalysis, san: string): string {
   return analysis.color === 'white' ? `…${move}` : move;
 }
 
-/** Sentences of the note for one analysed move, after the grade headline. Empty for good moves. */
+/** The best line in the note is cut here: "you, your opponent, you" is as far as a learner follows. */
+const NOTE_LINE_STEPS = 3;
+
+/** The position after the move that was played, or null when the stored position is unusable. */
+function positionAfter(analysis: MoveAnalysis): string | null {
+  try {
+    const chess = new Chess(analysis.fenBefore);
+    chess.move({
+      from: analysis.played.slice(0, 2),
+      to: analysis.played.slice(2, 4),
+      promotion: analysis.played.slice(4, 5) || undefined,
+    });
+    return chess.fen();
+  } catch {
+    return null;
+  }
+}
+
+/** "{what} ({san})" for the first move of a SAN line, spelled out in words. Null when not possible. */
+function wordsFor(fen: string, sans: readonly string[], side: 'you' | 'opponent') {
+  const step = describeMoves(fen, sans.slice(0, 1), 'san', side)[0];
+  if (!step) return null;
+  const what = describeStep(step);
+  return { what, What: upperFirst(what), san: localizeSan(step.san) };
+}
+
+/** The sentence about the opponent's reply, from what the board shows after the move. */
+function riskSentence(analysis: MoveAnalysis, fenAfter: string): string | null {
+  const reply = analysis.replyLine;
+  if (!reply || reply.length === 0) return null;
+  const words = wordsFor(fenAfter, reply, 'opponent');
+  if (!words) return null;
+  const outcome = consequence(fenAfter, reply);
+  if (!outcome) {
+    return [
+      t('note.risk_none', { pawns: Math.abs(analysis.delta).toFixed(1) }),
+      t('note.reply', words),
+    ].join(' ');
+  }
+  if (outcome.mate) return t('note.risk_mate', words);
+  if (outcome.lost) {
+    return t('note.risk_piece', {
+      ...words,
+      ...pieceParams('piece', outcome.lost.piece, analysis.color),
+      square: squareName(outcome.lost.square),
+    });
+  }
+  return t('note.risk_net', { ...words, count: outcome.net });
+}
+
+/**
+ * Sentences of the note for one analysed move, after the grade headline. Empty for good moves.
+ *
+ * 1. A detector named the reason: that sentence and the opponent's threat.
+ * 2. No reason, but the opponent's reply costs something on the board (material, or mate).
+ * 3. Neither: only the score and the opponent's best reply, no invented cause.
+ * Then the better move in words and, when no reason was named, the better line. Fields that older
+ * stored analyses lack (`replyLine`) or a position that cannot be replayed just leave a sentence out.
+ */
 export function noteSentences(analysis: MoveAnalysis): string[] {
   if (analysis.grade === 'good') return [];
   const lines: string[] = [];
   const { reason } = analysis;
+  const fenAfter = reason ? null : positionAfter(analysis);
   if (reason) {
     lines.push(reasonText(reason, analysis.color));
     if (reason.threat && reason.id !== 'missed_mate') {
       lines.push(t('note.threat', { move: threatMove(analysis, reason.threat) }));
     }
+  } else if (fenAfter) {
+    const risk = riskSentence(analysis, fenAfter);
+    if (risk) lines.push(risk);
   }
   if (!analysis.playedBest && analysis.bestSan) {
-    lines.push(t('note.best', { move: localizeSan(analysis.bestSan) }));
+    const words = wordsFor(analysis.fenBefore, analysis.bestLine, 'you');
+    lines.push(
+      words ? t('note.best', words) : t('note.best_plain', { move: localizeSan(analysis.bestSan) }),
+    );
     if (!reason && analysis.bestLine.length > 1) {
-      lines.push(t('note.line', { line: formatLine(analysis.ply, analysis.bestLine) }));
+      const steps = describeMoves(
+        analysis.fenBefore,
+        analysis.bestLine,
+        'san',
+        'you',
+        NOTE_LINE_STEPS,
+      );
+      if (steps.length > 1) {
+        lines.push(t('note.line_head'), ...steps.map((step) => `• ${lineItem(step)}`));
+      } else {
+        lines.push(t('note.line', { line: formatLine(analysis.ply, analysis.bestLine) }));
+      }
     }
   }
   return lines;

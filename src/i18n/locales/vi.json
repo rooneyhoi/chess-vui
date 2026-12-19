@@ -90,8 +90,15 @@
     "pending": "Đang chấm nước đi…",
     "failed": "Không chấm được nước này.",
     "threat": "Nguy cơ: đối thủ chơi {{move}}.",
-    "best": "Nên đi: {{move}}.",
-    "line": "Biến tốt nhất: {{line}}."
+    "best": "Nên đi: {{what}} ({{san}}).",
+    "best_plain": "Nên đi: {{move}}.",
+    "line_head": "Biến tốt nhất:",
+    "line": "Biến tốt nhất: {{line}}.",
+    "reply": "Đối thủ đáp tốt nhất: {{what}} ({{san}}).",
+    "risk_piece": "Nguy cơ: đối thủ đáp {{what}} ({{san}}). Bạn sẽ mất {{piece}} ở {{square}}.",
+    "risk_net_other": "Nguy cơ: đối thủ đáp {{what}} ({{san}}). Sau chuỗi đổi quân, bạn thiệt ròng {{count}} điểm vật chất.",
+    "risk_mate": "Nguy cơ: đối thủ đáp {{what}} ({{san}}). Bạn sẽ bị chiếu hết trong vài nước tới.",
+    "risk_none": "Máy đánh giá thế cờ sau nước này kém hơn khoảng {{pawns}} quân tốt, nhưng không thấy đòn cụ thể nào trong vài nước tới."
   },
   "colored": {
     "white": {
