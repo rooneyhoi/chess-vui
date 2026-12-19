@@ -1,0 +1,56 @@
+# Chess Vui
+
+Chess-learning PWA: play against Stockfish (WASM, in Web Workers), every move of the user is graded and explained in short notes in Vietnamese, English and German. Vite + TypeScript, no UI framework. GPL-3.0. The product spec is in `docs/spec.md` (draft 0.2, Vietnamese); section numbers quoted in code comments refer to it.
+
+The user writes Vietnamese: reply to them in Vietnamese. Code, comments, commit messages and this file are in English.
+
+## Commands
+
+Run everything from this folder. On Windows run `vitest` from PowerShell, not Git Bash (Git Bash paths make vitest load two copies of itself and every suite fails with "Cannot read properties of undefined (reading 'config')").
+
+- `npm install` installs and copies the engine from `node_modules/stockfish/bin` to `public/stockfish/` (gitignored, done by `scripts/copy-engine.mjs`, also runs before `dev` and `build`).
+- `npm run dev` serves on http://localhost:5173. The dev server loads each worker twice (one `ERR_ABORTED` in the console is normal); `npm run build` then `npx vite preview --port 4173` loads it once and is the right place to check performance.
+- `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` must all be green before a commit. CI (`.github/workflows/ci.yml`) runs the same.
+- `npx prettier --write src tests` before committing (config in `.prettierrc.json`).
+- `tests/explain.test.ts` and the analyzer tests start a real Stockfish through `tests/helpers/nodeTransport.ts`; they use fixed depth (not time) so results are deterministic. A full `npm test` takes about 10 seconds.
+
+## Layout
+
+- `src/core/` rules wrapper (`ChessGame` over chess.js) and shared types.
+- `src/engine/` UCI client (`uci.ts`), worker transport, opponent (weakened by `levels.ts`) and analyzer (full strength, cached by FEN, cancellable). The opponent and the analyzer are two separate workers.
+- `src/analysis/` grading (`grade.ts`), board helpers (`board.ts`), mistake detectors (`detectors/`), `explain.ts` (picks the reason, builds the language-neutral explain data).
+- `src/i18n/` i18next setup and settings (`index.ts`: language, notation, change listeners, saved in localStorage until M8 moves it into the profile), `locales/{vi,en,de}.json`, `notation.ts` (SAN piece letters, German K D T L S), `note.ts` (note sentences from `Reason` data).
+- `src/ui/` board (Chessground), note card and move list. `src/app.ts` wires everything.
+- `tests/fixtures/positions/<reason>.json` one file per mistake type: positive and negative positions, checked against the real engine.
+
+## Rules that are easy to break
+
+- Analysis results are language-neutral data (`MoveAnalysis`, `Reason`). Text is built at render time from i18n keys, never stored, so changing language re-renders old notes. Do not put translated strings into analysis objects or storage.
+- Mistake detectors follow "when not sure, do not assign a reason": a board pattern is not enough, the engine line must confirm it (material actually lost). No reason means the note shows only the score, the better move and the best line. Every detector needs a positive and a negative fixture.
+- Grades are in integer centipawns from the mover's point of view: good under 50, inaccuracy 50-99, mistake 100-199, blunder 200 or more. Already clearly winning or losing positions are not penalised. Thresholds live in `GRADE_THRESHOLDS_CP`.
+- Colours: `src/core` uses `'white' | 'black'`, chess.js and `src/analysis/board.ts` use `'w' | 'b'`. Convert at the boundary.
+- Chessground: call `cg.stop()` to lock the board (clearing `movable` is not enough) and call it before `set()` so the last move still animates. The package is `@lichess-org/chessground` (the unscoped one is deprecated).
+- Engine levels in `levels.ts` are uncalibrated guesses. Level 6 uses `UCI_Elo` and deliberately plays imperfect moves, so tests that need exact moves use a custom full-strength level.
+- Stockfish gives bare K+P vs K a fixed bitbase score and may not promote; do not use such positions in tests.
+
+## Toolchain pins and Windows quirks
+
+- `typescript@~6.0` (typescript-eslint does not support 7 yet) and `eslint@^9` (ESLint 10 pulls a package version that does not exist). Do not bump without checking `npm install` still resolves.
+- Write JSON and TS files without a BOM. Windows PowerShell 5.1 `-Encoding utf8` adds one; use the Edit/Write tools or `[IO.File]::WriteAllText` with `UTF8Encoding $false`. Do not edit files containing Vietnamese with PowerShell `Get-Content`/`Set-Content` (mojibake).
+- `git commit -F -` does not work with PowerShell here-strings; write the message to a file and use `-F file`.
+- Vitest 5 hides `console.log` of passing tests; write probe output to a file in the scratchpad when exploring engine lines. Delete probe tests before committing.
+
+## Workflow
+
+- Work in milestones M1-M8 (see the list below); one local commit per milestone, message ends with the `Co-Authored-By` trailer from the session attribution. Push to GitHub only when the user asks.
+- If a GitHub push fails on auth, ask the user to run `gh auth login`; never ask for tokens in chat.
+- Markdown files: one paragraph is one line, no hard wrapping.
+- Translations for English and German are written by Claude and need review by a native speaker before release; say so when touching them.
+- Adding UI text: add the key to all three locale files (`tests/i18n.test.ts` fails if the keys or the `{{placeholders}}` differ), use `t()` at render time, and for static markup use `data-i18n`/`data-i18n-aria` (re-applied by `applyTexts()` in `app.ts` when the language changes). Plural messages use `_one`/`_other` keys with `count` (Vietnamese has only `_other`). German word forms (der/den/dem/einen) live in `pieceForm.*` and are used as `{{PieceNom}}`, `{{byAccInd}}` etc.; languages without a form fall back to the bare name.
+- SAN from chess.js always has English letters; run it through `localizeSan()` whenever it is shown.
+
+## Milestones
+
+- M1 scaffold and CI, M2 rules and board, M3 Stockfish opponent in a worker, M4 move grading, M5 mistake detectors and notes, M6 i18n (vi/en/de), piece-letter notation and live language switch: done.
+- M7 tiered hints, M8 storage (IndexedDB), PGN import/export, game summary, PWA, About/licence page with commit hash: not started.
+- Later versions (v0.2 review and puzzles, v0.3 openings and endgames, v0.4 LLM explanations and accounts) are only sketched in the spec.
