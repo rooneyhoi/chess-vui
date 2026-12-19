@@ -7,7 +7,8 @@
     "notation": "Ký hiệu quân",
     "notationAuto": "Theo ngôn ngữ",
     "notationEnglish": "K Q R B N (Anh)",
-    "notationGerman": "K D T L S (Đức)"
+    "notationGerman": "K D T L S (Đức)",
+    "evalBar": "Hiện thanh lợi thế"
   },
   "setup": {
     "level": "Trình độ",
@@ -110,5 +111,45 @@
     "white": "Trắng hơn ({{value}})",
     "black": "Đen hơn ({{value}})",
     "unknown": "Đang tính lợi thế…"
+  },
+  "hint": {
+    "title": "Gợi ý",
+    "first": "💡 Gợi ý",
+    "next": "Gợi ý tiếp ({{step}}/4)",
+    "top": "Xem 3 nước tốt nhất",
+    "hide": "Ẩn gợi ý",
+    "loading": "Đang tìm gợi ý…",
+    "failed": "Không tạo được gợi ý.",
+    "unavailable": "Gợi ý dùng được khi đến lượt bạn.",
+    "tier": {
+      "1": "Hướng nghĩ",
+      "2": "Quân nên đi",
+      "3": "Nước tốt nhất",
+      "4": "Tại sao",
+      "5": "3 nước tốt nhất"
+    },
+    "direction": {
+      "mate_other": "Có một đường chiếu hết trong {{count}} nước. Hãy tìm nó.",
+      "in_check": "Bạn đang bị chiếu. Hãy xem có những cách nào để thoát chiếu.",
+      "win_material": "Có một cách thắng quân. Hãy tìm nước ăn quân hoặc một đòn chiến thuật.",
+      "threatened": "{{Piece}} của bạn ở {{square}} đang bị đe dọa. Hãy xử lý nguy cơ đó, hoặc tìm nước còn tốt hơn.",
+      "castle": "Hãy nghĩ đến sự an toàn của vua và việc đưa xe vào cuộc.",
+      "develop": "Hãy phát triển quân: còn quân nhẹ nào chưa rời hàng cuối?",
+      "quiet": "Không có đòn gấp. Hãy cải thiện quân đứng tệ nhất và giữ mọi quân được bảo vệ."
+    },
+    "piece": "Hãy chú ý quân được tô sáng: {{piece}} ở {{square}}.",
+    "move": "Nước tốt nhất: {{move}}.",
+    "line": "Biến tiếp theo: {{line}}.",
+    "why": {
+      "mate_other": "Nước này dẫn đến chiếu hết trong {{count}} nước.",
+      "win_material": "Nước này thắng vật chất trong vài nước tới.",
+      "threatened_safe": "Sau nước này, {{piece}} ở {{square}} không còn bị đe dọa.",
+      "castle": "Nhập thành đưa vua vào chỗ an toàn hơn và đưa xe vào cuộc.",
+      "develop": "Nước này đưa một quân nhẹ ra khỏi hàng cuối để nó tham gia trận đấu."
+    }
+  },
+  "move": {
+    "check": "Chiếu",
+    "mate": "Chiếu hết"
   }
 }

@@ -33,6 +33,7 @@ void i18next.init({
 });
 
 let notation: NotationSetting = 'auto';
+let evalBarShown = true;
 const listeners = new Set<() => void>();
 
 function notify(): void {
@@ -76,6 +77,17 @@ export function setNotationSetting(value: NotationSetting): void {
   notify();
 }
 
+export function showEvalBar(): boolean {
+  return evalBarShown;
+}
+
+export function setShowEvalBar(value: boolean): void {
+  if (value === evalBarShown) return;
+  evalBarShown = value;
+  saveSettings();
+  notify();
+}
+
 /** The notation actually in use: `auto` resolves to German letters for German, English otherwise. */
 export function effectiveNotation(): 'english' | 'german' {
   if (notation !== 'auto') return notation;
@@ -102,7 +114,10 @@ const STORAGE_KEY = 'chess-vui.settings';
 
 function saveSettings(): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ language: currentLanguage(), notation }));
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ language: currentLanguage(), notation, evalBar: evalBarShown }),
+    );
   } catch {
     // Private mode or storage disabled: the choice just does not survive a reload.
   }
@@ -110,7 +125,7 @@ function saveSettings(): void {
 
 /** Applies the saved choices, or the browser language on the first visit. Call once at start-up. */
 export function initSettings(): void {
-  let saved: { language?: unknown; notation?: unknown } = {};
+  let saved: { language?: unknown; notation?: unknown; evalBar?: unknown } = {};
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as typeof saved;
   } catch {
@@ -119,6 +134,7 @@ export function initSettings(): void {
   const language = isLanguage(saved.language)
     ? saved.language
     : detectLanguage(typeof navigator !== 'undefined' ? (navigator.languages ?? []) : []);
+  if (typeof saved.evalBar === 'boolean') evalBarShown = saved.evalBar;
   if (NOTATIONS.includes(saved.notation as NotationSetting)) {
     notation = saved.notation as NotationSetting;
   }

@@ -7,7 +7,8 @@
     "notation": "Piece letters",
     "notationAuto": "Follow language",
     "notationEnglish": "K Q R B N (English)",
-    "notationGerman": "K D T L S (German)"
+    "notationGerman": "K D T L S (German)",
+    "evalBar": "Show the evaluation bar"
   },
   "setup": {
     "level": "Level",
@@ -112,5 +113,47 @@
     "white": "White is better ({{value}})",
     "black": "Black is better ({{value}})",
     "unknown": "Calculating the evaluation…"
+  },
+  "hint": {
+    "title": "Hint",
+    "first": "💡 Hint",
+    "next": "Next hint ({{step}}/4)",
+    "top": "Show the 3 best moves",
+    "hide": "Hide hints",
+    "loading": "Looking for a hint…",
+    "failed": "Could not work out a hint.",
+    "unavailable": "Hints are available on your turn.",
+    "tier": {
+      "1": "Where to look",
+      "2": "Which piece",
+      "3": "Best move",
+      "4": "Why",
+      "5": "The 3 best moves"
+    },
+    "direction": {
+      "mate_one": "There is a forced checkmate in {{count}} move. Try to find it.",
+      "mate_other": "There is a forced checkmate in {{count}} moves. Try to find it.",
+      "in_check": "You are in check. Look at the ways to get out of it.",
+      "win_material": "There is a way to win material. Look for captures or a tactic.",
+      "threatened": "Your {{piece}} on {{square}} is under threat. Deal with it, or find something even better.",
+      "castle": "Think about your king's safety and getting a rook into the game.",
+      "develop": "Develop your pieces: is there a minor piece that has not left the back rank?",
+      "quiet": "There is nothing urgent. Improve your worst-placed piece and keep everything protected."
+    },
+    "piece": "Look at the highlighted piece: your {{piece}} on {{square}}.",
+    "move": "Best move: {{move}}.",
+    "line": "What follows: {{line}}.",
+    "why": {
+      "mate_one": "This move leads to checkmate in {{count}} move.",
+      "mate_other": "This move leads to checkmate in {{count}} moves.",
+      "win_material": "This move wins material within a few moves.",
+      "threatened_safe": "After this move your {{piece}} on {{square}} is no longer under threat.",
+      "castle": "Castling puts the king on a safer square and brings a rook into play.",
+      "develop": "This move brings a minor piece off the back rank and into the game."
+    }
+  },
+  "move": {
+    "check": "Check",
+    "mate": "Checkmate"
   }
 }

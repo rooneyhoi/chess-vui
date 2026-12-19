@@ -1,3 +1,4 @@
+import { buildHint } from './analysis/hints';
 import type { MoveAnalysis } from './analysis/types';
 import { ChessGame } from './core/game';
 import type { Color, GameStatus, PlayedMove, PromotionPiece, Square } from './core/types';
@@ -14,12 +15,15 @@ import {
   onSettingsChange,
   setLanguage,
   setNotationSetting,
+  setShowEvalBar,
+  showEvalBar,
   t,
   type NotationSetting,
 } from './i18n';
 import { createWorkerTransport } from './engine/transport';
 import { BoardView } from './ui/board';
 import { EvalBar } from './ui/evalbar';
+import { HintPanel, type HintSource } from './ui/hints';
 import { renderMoveList, renderNoteCard } from './ui/notes';
 
 type ColorChoice = Color | 'random';
@@ -39,6 +43,7 @@ export function mountApp(root: HTMLElement): void {
       </div>
       <div class="side">
         <div class="settings">
+          <label class="check"><input type="checkbox" id="evalbar-toggle" /><span data-i18n="settings.evalBar"></span></label>
           <label><span data-i18n="settings.language"></span>
             <select id="lang">
               ${LANGUAGES.map((l) => `<option value="${l}">${LANGUAGE_NAMES[l]}</option>`).join('')}
@@ -72,6 +77,7 @@ export function mountApp(root: HTMLElement): void {
           <button type="button" id="undo" data-i18n="controls.undo"></button>
           <button type="button" id="flip" data-i18n="controls.flip"></button>
         </div>
+        <section class="hint-panel" id="hint-panel" data-i18n-aria="hint.title"></section>
         <aside class="side-panel" id="notes" data-i18n-aria="side.notes">
           <div class="note-card" id="note-card" role="status" aria-live="polite"></div>
           <h2 data-i18n="side.moves"></h2>
@@ -93,6 +99,8 @@ export function mountApp(root: HTMLElement): void {
   const colorEl = q<HTMLSelectElement>('#color');
   const langEl = q<HTMLSelectElement>('#lang');
   const notationEl = q<HTMLSelectElement>('#notation');
+  const evalToggleEl = q<HTMLInputElement>('#evalbar-toggle');
+  const frameEl = q('.board-frame');
 
   let game = new ChessGame();
   let playerColor: Color = 'white';
@@ -182,6 +190,13 @@ export function mountApp(root: HTMLElement): void {
   }
 
   const evalBar = new EvalBar(q('#eval-bar'));
+  const hintSource: HintSource = {
+    hint: async (fen) => {
+      const result = await (await loadAnalyzer()).evaluate(fen);
+      return buildHint(fen, { bestMove: result.bestMove, score: result.score, pv: result.pv });
+    },
+    top: async (fen) => (await loadAnalyzer()).topMoves(fen, 3),
+  };
 
   const board = new BoardView(boardEl, {
     labels: { ranks: q('#rank-labels'), files: q('#file-labels') },
@@ -198,6 +213,8 @@ export function mountApp(root: HTMLElement): void {
     },
   });
 
+  const hints = new HintPanel(q('#hint-panel'), board, hintSource);
+
   function playerToMove(): boolean {
     return !game.status().over && !thinking && game.turn() === playerColor;
   }
@@ -208,6 +225,7 @@ export function mountApp(root: HTMLElement): void {
     renderMoves();
     renderNotes();
     updateEvalBar();
+    hints.update(game.fen(), playerToMove());
   }
 
   /** Asks the analyzer for the current position (usually already cached or in progress). */
@@ -350,6 +368,8 @@ export function mountApp(root: HTMLElement): void {
       el.textContent = `${el.dataset.level} · ${t(`level.${el.dataset.level}`)}`;
     }
     evalBar.render();
+    evalToggleEl.checked = showEvalBar();
+    frameEl.classList.toggle('no-bar', !showEvalBar());
     langEl.value = currentLanguage();
     notationEl.value = notationSetting();
   }
@@ -357,6 +377,7 @@ export function mountApp(root: HTMLElement): void {
   langEl.addEventListener('change', () => {
     if (isLanguage(langEl.value)) setLanguage(langEl.value);
   });
+  evalToggleEl.addEventListener('change', () => setShowEvalBar(evalToggleEl.checked));
   notationEl.addEventListener('change', () =>
     setNotationSetting(notationEl.value as NotationSetting),
   );

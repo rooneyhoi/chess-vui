@@ -64,6 +64,9 @@ export function renderNoteCard(
   );
 }
 
+/** Only the latest rows are shown: the full game is kept, the list is for the moves in play. */
+export const MOVE_LIST_ROWS = 10;
+
 /** Move pairs ("12. e4 e5"), with a grade mark after each of the user's moves. */
 export function renderMoveList(
   container: HTMLElement,
@@ -73,7 +76,10 @@ export function renderMoveList(
 ): void {
   const item = (move: PlayedMove | undefined): (HTMLElement | string)[] => {
     if (!move) return [];
-    const nodes: (HTMLElement | string)[] = [el('span', 'san', localizeSan(move.san))];
+    const san = el('span', 'san', localizeSan(move.san));
+    if (move.san.endsWith('#')) san.title = t('move.mate');
+    else if (move.san.endsWith('+')) san.title = t('move.check');
+    const nodes: (HTMLElement | string)[] = [san];
     const analysis = move.color === playerColor ? analyses.get(move.ply) : undefined;
     if (analysis) {
       const mark = el('span', `mark grade-${analysis.grade}`, GRADE_MARK[analysis.grade]);
@@ -83,14 +89,17 @@ export function renderMoveList(
     return nodes;
   };
 
-  container.replaceChildren(
-    ...Array.from({ length: Math.ceil(moves.length / 2) }, (_, i) => {
-      const li = el('li');
-      li.value = i + 1;
-      const white = item(moves[i * 2]);
-      const black = item(moves[i * 2 + 1]);
-      li.append(...white, ...(black.length ? [' ', ...black] : []));
-      return li;
-    }),
-  );
+  const rows = Math.ceil(moves.length / 2);
+  const first = Math.max(0, rows - MOVE_LIST_ROWS);
+  const items = Array.from({ length: rows - first }, (_, k) => {
+    const i = first + k;
+    const li = el('li');
+    li.value = i + 1; // numbering follows the real move number, not the position in the list
+    const white = item(moves[i * 2]);
+    const black = item(moves[i * 2 + 1]);
+    li.append(...white, ...(black.length ? [' ', ...black] : []));
+    return li;
+  });
+  if (first > 0) items.unshift(el('li', 'more', '…'));
+  container.replaceChildren(...items);
 }

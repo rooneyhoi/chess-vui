@@ -1,3 +1,4 @@
+import { formatScore } from '../analysis/score';
 import type { Color } from '../core/types';
 import type { Score } from '../engine/uci';
 import { t } from '../i18n';
@@ -18,16 +19,23 @@ export function describeEval(score: Score, turn: Color): WhiteEval {
     // A positive mate is a win for the side to move; zero means that side is already checkmated.
     const whiteWins = score.value > 0 ? turn === 'white' : turn === 'black';
     const moves = Math.abs(score.value);
-    const label = moves === 0 ? (whiteWins ? '1–0' : '0–1') : `${whiteWins ? '' : '−'}M${moves}`;
+    const label =
+      moves === 0
+        ? whiteWins
+          ? '1–0'
+          : '0–1'
+        : formatScore({ kind: 'mate', value: whiteWins ? moves : -moves });
     return { share: whiteWins ? 1 : 0, label, whiteAhead: whiteWins, even: false };
   }
   const cp = turn === 'white' ? score.value : -score.value;
   // Same curve as Lichess's evaluation bar: even stays near the middle, a rook up is mostly full.
   const share = 1 / (1 + Math.exp(-0.004 * cp));
-  const pawns = Math.abs(cp) / 100;
-  const shown = pawns >= 10 ? Math.min(pawns, 99).toFixed(0) : pawns.toFixed(1);
-  const label = shown === '0.0' ? '0.0' : `${cp < 0 ? '−' : '+'}${shown}`;
-  return { share, label, whiteAhead: cp >= 0, even: Math.abs(cp) < 20 };
+  return {
+    share,
+    label: formatScore({ kind: 'cp', value: cp }),
+    whiteAhead: cp >= 0,
+    even: Math.abs(cp) < 20,
+  };
 }
 
 /** The advantage bar beside the board. White fills from the side the White pieces start on. */

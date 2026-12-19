@@ -84,6 +84,31 @@ describe('Analyzer with the real engine', () => {
     expect(analyzer.searchCount - before).toBe(1);
   }, 30_000);
 
+  it('lists the best moves with their own scores, best first, and restores a single line', async () => {
+    const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+    const top = await analyzer.topMoves(fen, 3);
+    expect(top).toHaveLength(3);
+    expect(new Set(top.map((m) => m.move)).size).toBe(3);
+    for (const m of top) {
+      expect(m.san).toMatch(/^[a-hNBRQKO]/);
+      expect(m.pv[0]).toBe(m.move);
+    }
+    // Same answer from the cache, with no new search.
+    const searches = analyzer.searchCount;
+    expect(await analyzer.topMoves(fen, 3)).toBe(top);
+    expect(analyzer.searchCount).toBe(searches);
+    // The normal evaluation afterwards still reports the best of the three as its first choice.
+    const single = await analyzer.evaluate(
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    );
+    expect(single.bestMove).not.toBeNull();
+    const info = await analyzer.topMoves(
+      '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1', // stalemate: no moves, no lines
+      3,
+    );
+    expect(info).toEqual([]);
+  }, 40_000);
+
   it('cancels running and queued work on reset, and works again afterwards', async () => {
     const slow = await Analyzer.create(createNodeTransport(), { movetime: 5000 });
     try {

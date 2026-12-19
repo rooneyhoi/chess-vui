@@ -7,7 +7,8 @@
     "notation": "Figurenbuchstaben",
     "notationAuto": "Wie die Sprache",
     "notationEnglish": "K Q R B N (Englisch)",
-    "notationGerman": "K D T L S (Deutsch)"
+    "notationGerman": "K D T L S (Deutsch)",
+    "evalBar": "Bewertungsbalken anzeigen"
   },
   "setup": {
     "level": "Stufe",
@@ -186,5 +187,47 @@
     "white": "Weiß steht besser ({{value}})",
     "black": "Schwarz steht besser ({{value}})",
     "unknown": "Bewertung wird berechnet…"
+  },
+  "hint": {
+    "title": "Tipp",
+    "first": "💡 Tipp",
+    "next": "Nächster Tipp ({{step}}/4)",
+    "top": "Die 3 besten Züge zeigen",
+    "hide": "Tipps ausblenden",
+    "loading": "Tipp wird gesucht…",
+    "failed": "Der Tipp konnte nicht berechnet werden.",
+    "unavailable": "Tipps gibt es, wenn du am Zug bist.",
+    "tier": {
+      "1": "Wohin schauen",
+      "2": "Welche Figur",
+      "3": "Bester Zug",
+      "4": "Warum",
+      "5": "Die 3 besten Züge"
+    },
+    "direction": {
+      "mate_one": "Es gibt ein erzwungenes Matt in {{count}} Zug. Finde es.",
+      "mate_other": "Es gibt ein erzwungenes Matt in {{count}} Zügen. Finde es.",
+      "in_check": "Du stehst im Schach. Überlege, wie du es abwehren kannst.",
+      "win_material": "Es gibt eine Möglichkeit, Material zu gewinnen. Suche nach Schlagzügen oder einer Taktik.",
+      "threatened": "{{PieceNom}} auf {{square}} ist bedroht. Kümmere dich darum oder finde etwas noch Besseres.",
+      "castle": "Denke an die Sicherheit deines Königs und daran, einen Turm ins Spiel zu bringen.",
+      "develop": "Entwickle deine Figuren: Steht noch eine Leichtfigur auf der Grundreihe?",
+      "quiet": "Nichts ist dringend. Verbessere deine schlechteste Figur und halte alles gedeckt."
+    },
+    "piece": "Achte auf die markierte Figur: {{pieceNom}} auf {{square}}.",
+    "move": "Bester Zug: {{move}}.",
+    "line": "Danach: {{line}}.",
+    "why": {
+      "mate_one": "Dieser Zug führt zu Matt in {{count}} Zug.",
+      "mate_other": "Dieser Zug führt zu Matt in {{count}} Zügen.",
+      "win_material": "Dieser Zug gewinnt in wenigen Zügen Material.",
+      "threatened_safe": "Nach diesem Zug ist {{pieceNom}} auf {{square}} nicht mehr bedroht.",
+      "castle": "Die Rochade bringt den König in Sicherheit und einen Turm ins Spiel.",
+      "develop": "Dieser Zug holt eine Leichtfigur von der Grundreihe ins Spiel."
+    }
+  },
+  "move": {
+    "check": "Schach",
+    "mate": "Schachmatt"
   }
 }

@@ -18,9 +18,9 @@ Run everything from this folder. On Windows run `vitest` from PowerShell, not Gi
 
 - `src/core/` rules wrapper (`ChessGame` over chess.js) and shared types.
 - `src/engine/` UCI client (`uci.ts`), worker transport, opponent (weakened by `levels.ts`) and analyzer (full strength, cached by FEN, cancellable). The opponent and the analyzer are two separate workers.
-- `src/analysis/` grading (`grade.ts`), board helpers (`board.ts`), mistake detectors (`detectors/`), `explain.ts` (picks the reason, builds the language-neutral explain data).
+- `src/analysis/` grading (`grade.ts`), board helpers (`board.ts`), mistake detectors (`detectors/`), `explain.ts` (picks the reason, builds the language-neutral explain data), `hints.ts` (builds the language-neutral hint for the position the player faces from the analyzer's answer), `score.ts` (score formatting).
 - `src/i18n/` i18next setup and settings (`index.ts`: language, notation, change listeners, saved in localStorage until M8 moves it into the profile), `locales/{vi,en,de}.json`, `notation.ts` (SAN piece letters, German K D T L S), `note.ts` (note sentences from `Reason` data).
-- `src/ui/` board (Chessground; coordinates are drawn by us, outside the board, with `coordinates: false`), advantage bar (`evalbar.ts`, always White's point of view, fed by `Analyzer.evaluate` of the current position), note card and move list. `src/app.ts` wires everything.
+- `src/ui/` board (Chessground; coordinates are drawn by us, outside the board, with `coordinates: false`), advantage bar (`evalbar.ts`, always White's point of view, fed by `Analyzer.evaluate` of the current position), note card and move list (last 10 rows only), hint panel (`hints.ts`). `src/app.ts` wires everything.
 - Layout: narrow screens are one column ordered by CSS `order` (the `.board-col` and `.side` wrappers use `display: contents`); from 1100px the board has the left column and settings, new game, buttons and notes the right one. The frame's `--board-px` variable is set by `BoardView` because Chessground draws the board slightly smaller than its container.
 - `tests/fixtures/positions/<reason>.json` one file per mistake type: positive and negative positions, checked against the real engine.
 
@@ -48,10 +48,11 @@ Run everything from this folder. On Windows run `vitest` from PowerShell, not Gi
 - Markdown files: one paragraph is one line, no hard wrapping.
 - Translations for English and German are written by Claude and need review by a native speaker before release; say so when touching them.
 - Adding UI text: add the key to all three locale files (`tests/i18n.test.ts` fails if the keys or the `{{placeholders}}` differ), use `t()` at render time, and for static markup use `data-i18n`/`data-i18n-aria` (re-applied by `applyTexts()` in `app.ts` when the language changes). Plural messages use `_one`/`_other` keys with `count` (Vietnamese has only `_other`). German word forms (der/den/dem/einen) live in `pieceForm.*` and are used as `{{PieceNom}}`, `{{byAccInd}}` etc.; languages without a form fall back to the bare name.
+- Hints: four steps (where to look, which piece, best move, why plus the engine line) and an optional fifth (the best three moves, `Analyzer.topMoves`: MultiPV 3, then back to 1). A direction or a "why" is only stated when the board or the engine line proves it (same principle as the mistake detectors). The list of three goes through `preferBest` so it never contradicts step 3 when scores are within 15 cp. The panel resets whenever the position changes. Showing hints is not recorded anywhere yet; M8 may want to.
 - SAN from chess.js always has English letters; run it through `localizeSan()` whenever it is shown.
 
 ## Milestones
 
-- M1 scaffold and CI, M2 rules and board, M3 Stockfish opponent in a worker, M4 move grading, M5 mistake detectors and notes, M6 i18n (vi/en/de), piece-letter notation and live language switch: done.
-- M7 tiered hints, M8 storage (IndexedDB), PGN import/export, game summary, PWA, About/licence page with commit hash: not started.
+- M1 scaffold and CI, M2 rules and board, M3 Stockfish opponent in a worker, M4 move grading, M5 mistake detectors and notes, M6 i18n (vi/en/de), piece-letter notation and live language switch, M7 tiered hints: done.
+- M8 storage (IndexedDB), PGN import/export, game summary, PWA, About/licence page with commit hash: not started.
 - Later versions (v0.2 review and puzzles, v0.3 openings and endgames, v0.4 LLM explanations and accounts) are only sketched in the spec.

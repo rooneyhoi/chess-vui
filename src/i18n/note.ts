@@ -15,7 +15,7 @@ const FORMS = ['Nom', 'Acc', 'Dat', 'AccInd'] as const;
  * A form missing from the language falls back to the bare coloured name, so English and
  * Vietnamese need no extra keys.
  */
-function pieceParams(
+export function pieceParams(
   role: string,
   letter: PieceLetter | undefined,
   color: Color,
@@ -33,7 +33,7 @@ function pieceParams(
 }
 
 /** Squares are shown as on the board labels: "F3". Moves (SAN) keep their usual lower case. */
-const squareName = (square: string): string => square.toUpperCase();
+export const squareName = (square: string): string => square.toUpperCase();
 
 function squareParam(role: string, on: PieceOn | undefined): Record<string, string> {
   return on ? { [`${role}Square`]: squareName(on.square) } : {};

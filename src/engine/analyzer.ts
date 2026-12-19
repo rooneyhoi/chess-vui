@@ -20,6 +20,15 @@ export interface PositionEval {
   depth: number;
 }
 
+/** One of the best moves in a position, with its own score and line. */
+export interface RankedMove {
+  move: string;
+  san: string;
+  /** From the point of view of the side to move. */
+  score: Score;
+  pv: string[];
+}
+
 /** The request was superseded (new game, undo) before it finished. Not an error to report. */
 export class CancelledError extends Error {
   constructor() {
@@ -46,6 +55,8 @@ function positionKey(fen: string): string {
 export class Analyzer {
   private readonly cache = new Map<string, PositionEval>();
   private readonly inflight = new Map<string, Promise<PositionEval>>();
+  private readonly topCache = new Map<string, RankedMove[]>();
+  private readonly topInflight = new Map<string, Promise<RankedMove[]>>();
   private chain: Promise<unknown> = Promise.resolve();
   private epoch = 0;
   /** Number of engine searches actually run (cache hits do not count). */
@@ -84,6 +95,33 @@ export class Analyzer {
     this.inflight.set(key, job);
     const done = () => {
       if (this.inflight.get(key) === job) this.inflight.delete(key);
+    };
+    job.then(done, done);
+    return job;
+  }
+
+  /**
+   * The best `count` moves of a position, each with its own score and line (MultiPV). Used for the
+   * last hint step, so it is only run when asked for. Cached like `evaluate`.
+   */
+  topMoves(fen: string, count = 3): Promise<RankedMove[]> {
+    const key = `${positionKey(fen)}|${count}`;
+    const cached = this.topCache.get(key);
+    if (cached) return Promise.resolve(cached);
+    const running = this.topInflight.get(key);
+    if (running) return running;
+
+    const epoch = this.epoch;
+    const job = this.exclusive(async () => {
+      if (epoch !== this.epoch) throw new CancelledError();
+      const result = await this.searchTop(fen, count);
+      if (epoch !== this.epoch) throw new CancelledError();
+      this.topCache.set(key, result);
+      return result;
+    });
+    this.topInflight.set(key, job);
+    const done = () => {
+      if (this.topInflight.get(key) === job) this.topInflight.delete(key);
     };
     job.then(done, done);
     return job;
@@ -155,6 +193,7 @@ export class Analyzer {
   reset(): void {
     this.epoch++;
     this.inflight.clear();
+    this.topInflight.clear();
     this.engine.stop();
   }
 
@@ -177,6 +216,23 @@ export class Analyzer {
     const top = result.info[0];
     if (!top || !result.bestMove) throw new Error('Engine returned no evaluation');
     return { bestMove: result.bestMove, score: top.score, pv: top.pv, depth: top.depth };
+  }
+
+  private async searchTop(fen: string, count: number): Promise<RankedMove[]> {
+    if (new ChessGame(fen).status().over) return [];
+    this.searchCount++;
+    await this.engine.setOptions({ MultiPV: count });
+    try {
+      const result = await this.engine.search({ fen }, this.limits);
+      return result.info.flatMap((info) => {
+        const move = info.pv[0];
+        const san = move ? uciLineToSan(fen, [move], 1)[0] : undefined;
+        return move && san ? [{ move, san, score: info.score, pv: info.pv }] : [];
+      });
+    } finally {
+      // Back to one line, or every later evaluation would be slower and differently scored.
+      await this.engine.setOptions({ MultiPV: 1 });
+    }
   }
 
   private exclusive<T>(job: () => Promise<T>): Promise<T> {

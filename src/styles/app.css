@@ -55,8 +55,11 @@ body {
 .controls {
   order: 5;
 }
-.side-panel {
+.hint-panel {
   order: 6;
+}
+.side-panel {
+  order: 7;
 }
 
 /* The board with the advantage bar on its left, rank numbers beside it and file letters below. */
@@ -355,4 +358,90 @@ button:focus-visible {
   padding: 0;
   font-size: clamp(32px, 10vw, 52px);
   line-height: 1;
+}
+
+/* Hints */
+.hint-panel {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hint-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.hint-next {
+  border-color: var(--accent);
+}
+
+.hint-next:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.hint-note {
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.hint-error {
+  color: #e8913a;
+}
+
+.hint-list {
+  margin: 0;
+  padding: 8px 12px 8px 2em;
+  border-left: 4px solid var(--accent);
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.04);
+}
+
+.hint-list li {
+  margin-bottom: 6px;
+}
+
+.hint-list strong {
+  color: var(--accent);
+}
+
+.hint-list p {
+  margin: 2px 0;
+}
+
+.settings .check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.9rem;
+}
+
+.settings .check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+.board-frame.no-bar {
+  --bar: 0px;
+}
+
+.board-frame.no-bar #eval-bar {
+  display: none;
+}
+
+.move-list li.more {
+  list-style: none;
+  color: var(--muted);
+}
+
+.san[title] {
+  cursor: help;
 }

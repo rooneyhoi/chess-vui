@@ -1,0 +1,175 @@
+import { Chess } from 'chess.js';
+import { uciLineToSan } from '../core/game';
+import type { Color, Square } from '../core/types';
+import type { Score } from '../engine/uci';
+import { PIECE_VALUE, captureValue, exchangeNet, findMove, materialSwing } from './board';
+import type { PieceLetter } from './reasons';
+
+/** What to tell the player first. Ordered by how much the position calls for it. */
+export type DirectionId =
+  'mate' | 'in_check' | 'win_material' | 'threatened' | 'castle' | 'develop' | 'quiet';
+
+/** Why the best move is good, only where the board and the engine line can prove it. */
+export type WhyId = 'mate' | 'win_material' | 'threatened_safe' | 'castle' | 'develop';
+
+export interface HintData {
+  fen: string;
+  /** Half-move number of the move to be played (1 = White's first move). */
+  ply: number;
+  mover: Color;
+  /** The engine's first choice. */
+  bestMove: string;
+  from: Square;
+  to: Square;
+  piece: PieceLetter;
+  san: string;
+  direction: { id: DirectionId; mateIn?: number; piece?: PieceLetter; square?: Square };
+  why: { id: WhyId; mateIn?: number; piece?: PieceLetter; square?: Square } | null;
+  /** The engine's line from this position, as SAN, best move first, at most 4 plies. */
+  line: string[];
+  /** From the point of view of the side to move. */
+  score: Score;
+}
+
+export interface HintInput {
+  bestMove: string | null;
+  score: Score;
+  /** Engine line in UCI, best move first. */
+  pv: string[];
+}
+
+const letter = (type: string): PieceLetter => type.toUpperCase() as PieceLetter;
+
+const LINE_PLIES = 4;
+const DEVELOPMENT_PLIES = 24;
+
+/** The side to move gets nothing from its own move here: asks "what could the opponent take?" */
+function opponentToMove(fen: string): Chess | null {
+  const parts = fen.split(' ');
+  parts[1] = parts[1] === 'w' ? 'b' : 'w';
+  parts[3] = '-';
+  try {
+    return new Chess(parts.join(' '));
+  } catch {
+    return null;
+  }
+}
+
+/** The most valuable piece of the mover that the opponent could win right now, if any. */
+function mostThreatened(
+  fen: string,
+  mover: 'w' | 'b',
+): { piece: PieceLetter; square: Square } | null {
+  const probe = opponentToMove(fen);
+  if (!probe) return null;
+  let found: { piece: PieceLetter; square: Square; value: number } | null = null;
+  for (const row of probe.board()) {
+    for (const cell of row) {
+      if (!cell || cell.color !== mover || cell.type === 'k') continue;
+      if (exchangeNet(probe, cell.square) < 1) continue;
+      const value = PIECE_VALUE[cell.type];
+      if (!found || value > found.value) {
+        found = { piece: letter(cell.type), square: cell.square as Square, value };
+      }
+    }
+  }
+  return found ? { piece: found.piece, square: found.square } : null;
+}
+
+/**
+ * Builds the language-neutral hint for the side to move from the engine's answer. Returns null when
+ * there is no legal move. Every claim is checked on the board or in the engine line first.
+ */
+export function buildHint(fen: string, input: HintInput): HintData | null {
+  const start = new Chess(fen);
+  const best = input.bestMove ? findMove(start, input.bestMove) : null;
+  if (!input.bestMove || !best) return null;
+
+  const moverSide = start.turn();
+  const mover: Color = moverSide === 'w' ? 'white' : 'black';
+  const after = new Chess(fen);
+  after.move(best);
+
+  const fullmove = Number(fen.split(' ')[5]) || 1;
+  const ply = (fullmove - 1) * 2 + (moverSide === 'w' ? 1 : 2);
+  const line = uciLineToSan(
+    fen,
+    input.pv[0] === input.bestMove ? input.pv : [input.bestMove],
+    LINE_PLIES,
+  );
+
+  const mateIn = input.score.kind === 'mate' && input.score.value > 0 ? input.score.value : null;
+  const captureGain = best.captured
+    ? captureValue(best) - exchangeNet(after, best.to as Square)
+    : 0;
+  const winsMaterial = captureGain >= 1 || materialSwing(fen, input.pv, LINE_PLIES) >= 2;
+  const threat = mostThreatened(fen, moverSide);
+  const homeRank = moverSide === 'w' ? '1' : '8';
+  const develops =
+    (best.piece === 'n' || best.piece === 'b') &&
+    best.from.endsWith(homeRank) &&
+    ply <= DEVELOPMENT_PLIES;
+
+  let direction: HintData['direction'];
+  let why: HintData['why'] = null;
+  if (mateIn !== null) {
+    direction = { id: 'mate', mateIn };
+    why = { id: 'mate', mateIn };
+  } else if (start.inCheck()) {
+    direction = { id: 'in_check' };
+  } else if (winsMaterial) {
+    direction = { id: 'win_material' };
+    why = { id: 'win_material' };
+  } else if (threat) {
+    direction = { id: 'threatened', piece: threat.piece, square: threat.square };
+    // The piece may be the one that moves; follow it to its new square.
+    const square = (best.from === threat.square ? best.to : threat.square) as Square;
+    if (after.get(square) && exchangeNet(after, square) < 1) {
+      why = { id: 'threatened_safe', piece: threat.piece, square };
+    }
+  } else if (best.san.startsWith('O-O')) {
+    direction = { id: 'castle' };
+    why = { id: 'castle' };
+  } else if (develops) {
+    direction = { id: 'develop' };
+    why = { id: 'develop', piece: letter(best.piece) };
+  } else {
+    direction = { id: 'quiet' };
+  }
+
+  return {
+    fen,
+    ply,
+    mover,
+    bestMove: input.bestMove,
+    from: best.from as Square,
+    to: best.to as Square,
+    piece: letter(best.piece),
+    san: best.san,
+    direction,
+    why,
+    line,
+    score: input.score,
+  };
+}
+
+/** Scores closer than this (hundredths of a pawn) are a tie: the engine may order them either way. */
+export const TIE_CP = 15;
+
+/**
+ * The ranked moves for display, with the move the hint named as best placed first when it is within
+ * a tie of the top one. Two searches of a near-equal position can disagree on the order, and a list
+ * that contradicts "best move: e4" teaches nothing. Mate scores are never reordered.
+ */
+export function preferBest<T extends { move: string; score: Score }>(
+  ranked: readonly T[],
+  bestMove: string,
+): T[] {
+  const first = ranked[0];
+  const index = ranked.findIndex((m) => m.move === bestMove);
+  if (!first || index <= 0) return [...ranked];
+  const chosen = ranked[index] as T;
+  if (first.score.kind !== 'cp' || chosen.score.kind !== 'cp') return [...ranked];
+  if (first.score.value - chosen.score.value > TIE_CP) return [...ranked];
+  return [chosen, ...ranked.filter((_, i) => i !== index)];
+}
